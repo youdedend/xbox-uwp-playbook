@@ -154,20 +154,35 @@ Details: `references/rust-uwp.md`, `references/spikes-rust.md`.
 
 ---
 
-## 9. Game-Adaptive 10-Foot Console UI (Impeccable + UI-UX-Pro-Max)
+## 9. Game-Adaptive 10-Foot Console UI (Impeccable + UI-UX-Pro-Max + XAG 101/102)
 
 Full design system & per-game tokens: `references/xbox-console-ui-design.md`.
 - **Commit to the game's visual world from Build #1** (write `DESIGN.md` + centralized `ThemeTokens` struct; zero default gray ImGui chrome, zero nested cards, zero emoji icons, zero kicker clutter).
-- **10-foot TV safe specs:** 5% overscan margins (`96×54 px` @ 1080p), body ≥ 22–26 px, hero 48–64 px, contrast ≥ 4.5:1, tabular digits on all FPS/RAM/shader telemetry, single bottom Xbox button-hint bar, 100% controller navigation, smooth ~150 ms ease-out focus transitions.
+- **Official Microsoft XAG 101/102 + TV-Safe specs:** 5% overscan margins (`96×54 px` @ 1080p), console body text **≥ 26 px @ 1080p / ≥ 52 px @ 4K** (scalable to 200%), hero 48–64 px, contrast **≥ 4.5:1** (`≥ 3:1` large/inactive, `≥ 7:1` high-contrast), tabular digits on all FPS/RAM/shader telemetry, single bottom Xbox button-hint bar, 100% controller navigation (≤ 6 clicks edge-to-edge), smooth ~150 ms ease-out focus transitions.
 - **Experience vs. Operate:** Full-bleed atmospheric backdrop (user's `pic1.png` + dark scrim or game-palette gradient) on launcher Home; clean high-contrast side drawer over dimmed gameplay for in-game Settings/Quick Menu.
+
+---
+
+## 10. AAA Xbox Console Craft & 4-Question Engineer Protocol
+
+Deep dives: `references/aaa-console-craft.md`, `references/xbox-input-haptics-plm.md`, `references/xbox-hdr-vrr-framepacing.md`.
+- **Input & Haptics:** Scaled **radial (circular) deadzones** (`DirectXTK12` pattern, 12–15% inner) + exponential stick curves + **Xbox Impulse Triggers** (`LeftTrigger`/`RightTrigger`) + subtle XAudio2 UI micro-SFX + auto-pause on controller disconnect.
+- **UWP PLM (`Suspending` 5s deadline):** `GetDeferral()` → pause & zero rumble → `IXAudio2::StopEngine()` → flush atomic saves → drain D3D12 / `IDXGIDevice3::Trim()` → `deferral.Complete()`. Reset `dt` timer on `Resuming`.
+- **Frame Pacing, VRR & HDR10:** Use **DXGI 1.3 Waitable Swapchains** (`GetFrameLatencyWaitableObject` waited *before* input/render), hybrid QPC pacer for flat 30/60/120 Hz, `DXGI_PRESENT_ALLOW_TEARING` (only with `SyncInterval=0`), HDR10 (`R10G10B10A2_UNORM` + `G2084_NONE_P2020` + 200–250 nit UI paper-white), and hidden-by-default performance overlay.
+- **Series S vs. Series X Presets:** Detect via `GetGamingDeviceModelInformation()` (`OneCore.Lib`); ship **Performance / Balanced / Quality** presets with FSR 1/3 scaling.
+- **Crash-Loop Safe Mode & Atomic Saves:** Arm `LocalState\boot_guard.flag` on launch (clear after 15 s healthy play) to auto-open Safe Recovery on crash loop; write saves via same-volume `.tmp` → `FlushFileBuffers` → `.bak` rotation → atomic rename with 2 s USB retry + CRC32.
+- **4 Mandatory Pre-Feature Questions:** (1) *Couch Test* (controller-only, ≤ 6 clicks, ≥ 26 px, ≥ 4.5:1)? (2) *Interrupt Test* (Guide/Suspending 5s, controller unplug, power loss)? (3) *Series S 2-Hour Test* (< 5,120 MiB, flat frame pacing, zero leaks/deadlocks)? (4) *Recovery Test* (exact `LocalState` log + Safe Mode instead of crash loop)?
 
 ---
 
 ## Bundled Resources
 
 Fetch on demand via `get_skill_resources`:
-- `references/xbox-console-ui-design.md` *(NEW — Game-adaptive 10-foot Xbox TV UI system from Impeccable + UI-UX-Pro-Max)*
-- `references/ci-uwp-failure-playbook.md` *(NEW — 15 GitHub Actions UWP first-try-green fixes from 50+ real failed runs)*
+- `references/aaa-console-craft.md` *(NEW — Series S/X presets, Crash-Loop Safe Mode, Atomic Saves, XAG 101/102, Zero-PC FTUE & 4-Question Protocol)*
+- `references/xbox-input-haptics-plm.md` *(NEW — Radial deadzones, Impulse Triggers, UI micro-SFX, Controller disconnect & UWP PLM 5s deferral)*
+- `references/xbox-hdr-vrr-framepacing.md` *(NEW — DXGI 1.3 Waitable Swapchains, VRR ALLOW_TEARING, flat 30/60/120 Hz pacing, HDR10 PQ & FSR ratios)*
+- `references/xbox-console-ui-design.md` *(Game-adaptive 10-foot Xbox TV UI system from Impeccable + UI-UX-Pro-Max)*
+- `references/ci-uwp-failure-playbook.md` *(15 GitHub Actions UWP first-try-green fixes from 50+ real failed runs)*
 - `references/ps4-ps5-recomp-ports.md` *(NEW — KytyPS5, gow3_xbox, uncharted_xbox, WWHD-UWP, XStation-UWP)*
 - `references/xbox-memory-swap-and-io.md` *(NEW — xbox-swap, DesktopMode_uwp, UWP-Spider-Launcher, xb-homebrew-vault, devmodewiki, libuwp)*
 - `references/uwp-graphics-and-middleware.md` *(NEW — SDL3-UWP 3.4.20, mesa-uwp 26.2.2, dawn-uwp, angle, uwp-dep, xbsx2-windows-dependencies)*
