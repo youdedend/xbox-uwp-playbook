@@ -1,6 +1,6 @@
 # GitHub Actions UWP CI First-Try-Green Playbook
 
-Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** across `BloodborneXbox`, `GR2TOXBOX`, `P.T.Xbox`, and `DemonSoulsXbox`. Every item below caused real CI failures and wasted runs — apply all 15 before your very first CI push so builds go green on Attempt #1.
+Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** across `BloodborneXbox`, `GR2TOXBOX`, `P.T.Xbox`, and `DemonSoulsXbox`, plus real CI fixes mined from **`Cosmo/KytyPS5`**, **`Cosmo/gow3_xbox`**, **`XboxEmulationHub/XBSX2`**, **`XboxEmulationHub/dusklight-uwp`**, and **`XboxEmulationHub/xbsx2-windows-dependencies`**. Apply all 22 before your very first CI push so builds go green on Attempt #1.
 
 ---
 
@@ -59,3 +59,27 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
     - Always run Ninja with **`-k 0`** in CI so a single run reports **EVERY** compile error at once instead of stopping at file #1 and wasting 5+ CI rounds.
     - Set `SCCACHE_DIR` in step `env:` (not broken workflow-level expressions) and cache dependencies.
     - Run a fast local precheck (`syntax_check.sh` / `local_precheck.sh` with `-Werror` + host unit tests + Linux `dxc` + grep checks) BEFORE pushing to GitHub Actions.
+
+---
+
+## 4. Community Xbox UWP CI Fixes (`KytyPS5`, `gow3_xbox`, `XBSX2`, `dusklight-uwp`, `xbsx2-windows-dependencies`)
+
+16. **Org/Repo Actions Allowlist Failures (`XboxEmulationHub/dusklight-uwp` run `25832947045`):**
+    - Pinning bleeding-edge third-party actions (e.g., `actions/checkout@v6`, `actions/upload-artifact@v7`, `mozilla-actions/sccache-action`) fails immediately on restricted orgs or standard runners.
+    - Stick to widely allowed **`actions/checkout@v4`**, **`actions/upload-artifact@v4`**, and **`actions/cache@v4`** (or install `sccache` directly via a PowerShell download step).
+17. **GitHub Release Tag Lexicographical Sorting & Overwrite Races (`Cosmo/gow3_xbox` `5f72fd8`, `XboxEmulationHub/xbsx2-windows-dependencies` `d837ab2`):**
+    - GitHub sorts release tags lexicographically — zero-pad the 4th timestamp field (`HHMM`) to 4 digits in the Git tag (e.g., `v0.1.20261206.0819`), while keeping `AppxManifest.xml` `Version` **free of leading zeros** (`makeappx` rejects leading zeros in version quads).
+    - When deleting and recreating a rolling release tag in CI, **`Start-Sleep -Seconds 10`** after `gh release delete` before `gh release create`, or GitHub's API races and fails with a duplicate/stale tag error.
+18. **Never Spawn Detached Child Shells for Dependency Builds in CI (`XboxEmulationHub/xbsx2-windows-dependencies` `ffd43b4`, `03b8004`, `19fc1c9`):**
+    - Spawning detached build shells (`Start-Process` without `-Wait` / background subshells) hides stdout/stderr and causes silent CI timeouts.
+    - Always execute build scripts synchronously in the current shell, quote all PowerShell path variables (`"$var"`), and never mix bash syntax (`&&`, `$VAR`) into a PowerShell step.
+19. **Runner & Visual Studio Version Drift (`Cosmo/KytyPS5` `3c62269`, `XboxEmulationHub/xbsx2-windows-dependencies` `6a4efb8`):**
+    - Never hardcode `C:\Program Files\Microsoft Visual Studio\2022\Enterprise` — GitHub runners migrate (`windows-2022` → `windows-2025-vs2026`).
+    - Always locate Visual Studio, `vcvars64.bat`, `msbuild.exe`, and `dumpbin.exe` dynamically via `vswhere.exe -latest -property installationPath`.
+20. **MSIX Package Bloat & Duplicate Files (`Cosmo/KytyPS5` `893b035`):**
+    - Strip duplicate/unneeded `.pdb`s, static `.lib`s, headers, and host test binaries from the MSIX staging folder before `makeappx pack` (upload `.pdb`s as a separate CI artifact instead) so packages stay small and fast to sideload over Device Portal.
+21. **Mesa Dozen (`vulkan_dzn.dll`) Delay-Load Shim for UWP (`Cosmo/gow3_xbox` `.github/workflows/xbox.yml`):**
+    - When building Mesa Dozen for UWP with MSVC, pass `['/DELAYLOAD:user32.dll', '/DELAYLOAD:gdi32.dll', '/DELAYLOAD:shell32.dll', '/DELAYLOAD:version.dll', 'delayimp.lib']` so AppContainer static import audits (`dumpbin /DEPENDENTS`) pass cleanly.
+22. **Pre-Built Heavy Dependencies via Cache / Dedicated Deps Releases (`Cosmo/KytyPS5` `65dcdc1`, `XboxEmulationHub/XBSX2` `487e047`):**
+    - Fetch and cache heavy dependencies (`glslang`, `FidelityFX SDK`, `FFmpeg`, `LLVM`) once via `actions/cache@v4` or a dedicated prebuilt deps release repo triggered by `repository_dispatch` so main UWP CI stays under 5–10 minutes instead of hitting runner timeouts.
+
