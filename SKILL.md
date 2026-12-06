@@ -31,6 +31,13 @@ Use bundled `references/*.md` via `get_skill_resources` when you need deep citat
 5. **Zero I/O under mutexes & zero cross-thread GPU/copy deadlocks:** Snapshot under mutex, write/rename unlocked; present thread never runs guest copies; copy threads never wait on GPU thread.
 6. **Auto-scan `D:\DevelopmentFiles` + USB** and validate folder writability before saving caches.
 
+### Gate C — First-Try-Green GitHub Actions UWP CI Gate (Zero Wasted Runs)
+*(Full 15-item catalog in `references/ci-uwp-failure-playbook.md`)*
+1. Stage manifest strictly as **`AppxManifest.xml`** (strict XML order: `Identity`→`Properties`→`Dependencies`→`Resources`→`Applications`→`Capabilities`, `<rescap:Capability>` last).
+2. Explicitly select **`...\x64\{makeappx,signtool}.exe`** (never blind `-Recurse`), find `dumpbin` via `vswhere`, never pass `signtool /td` without `/tr`, and never let PowerShell pipes swallow `$LASTEXITCODE`.
+3. Compile `/ZW` files as **C++17** (never C++20), define **`NOMINMAX`** + **`_CRT_SECURE_NO_WARNINGS`**, build Lua 5.1 with **`-DLUA_ANSI`**, guard ImGui `ShowWindow` + SDL3 HIDAPI `LoadLibraryA`, and use HLSL **`mad()`** (not `fma()`).
+4. Run Ninja with **`-k 0`** in CI (shows all compile errors in 1 run) + run local syntax/`dxc`/unit-test precheck BEFORE pushing.
+
 ---
 
 ## 1. The 5-Step Port Recipe
@@ -150,6 +157,7 @@ Details: `references/rust-uwp.md`, `references/spikes-rust.md`.
 ## Bundled Resources
 
 Fetch on demand via `get_skill_resources`:
+- `references/ci-uwp-failure-playbook.md` *(NEW — 15 GitHub Actions UWP first-try-green fixes from 50+ real failed runs)*
 - `references/ps4-ps5-recomp-ports.md` *(NEW — KytyPS5, gow3_xbox, uncharted_xbox, WWHD-UWP, XStation-UWP)*
 - `references/xbox-memory-swap-and-io.md` *(NEW — xbox-swap, DesktopMode_uwp, UWP-Spider-Launcher, xb-homebrew-vault, devmodewiki, libuwp)*
 - `references/uwp-graphics-and-middleware.md` *(NEW — SDL3-UWP 3.4.20, mesa-uwp 26.2.2, dawn-uwp, angle, uwp-dep, xbsx2-windows-dependencies)*

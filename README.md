@@ -11,7 +11,8 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 | File | Purpose |
 |---|---|
 | [`SKILL.md`](SKILL.md) | Full AI agent skill (`xbox-uwp-lab`) — **Section 0: Zero-Crash v1 & First-Launch Pre-Flight Gate**, 5-step port recipe, hard platform limits, and **15 verified live Xbox hardware landmines**. |
-| [`docs/XBOX_LANDMINES.md`](docs/XBOX_LANDMINES.md) | Standalone drop-in checklist (Gate A + Gate B + 15 Rules) you can copy straight into any Xbox UWP repo's `docs/` and link from `AGENTS.md` / `CLAUDE.md`. |
+| [`docs/XBOX_LANDMINES.md`](docs/XBOX_LANDMINES.md) | Standalone drop-in checklist (Gates A/B/C + 15 Rules) you can copy straight into any Xbox UWP repo's `docs/` and link from `AGENTS.md` / `CLAUDE.md`. |
+| [`references/ci-uwp-failure-playbook.md`](references/ci-uwp-failure-playbook.md) | **First-Try-Green GitHub Actions UWP CI Playbook** — 15 recurring `makeappx`/`signtool`/`/ZW`/`WINAPI_FAMILY_APP`/DXC failures mined from 50+ real failed CI runs and their exact fixes. |
 | [`references/ps4-ps5-recomp-ports.md`](references/ps4-ps5-recomp-ports.md) | Real-hardware D3D12 (`SraKmd_arden` Guards G1–G15), LZ4-compressed RAM swap paging, dedicated GPU core pinning, and Mesa Dozen fixes from `KytyPS5`, `gow3_xbox`, `uncharted_xbox`, `WWHD-UWP`, and `XStation-UWP`. |
 | [`references/xbox-memory-swap-and-io.md`](references/xbox-memory-swap-and-io.md) | Allocating >5,120 MiB via `xbox-swap` (`o1heap` + VEH + `FILE_FLAG_NO_BUFFERING`), native USB mouse cert quirk (`DesktopMode_uwp`), Wi-Fi folder receiver (`UWP-Spider-Launcher`), `xb-homebrew-vault`, `devmodewiki`, and `libuwp`. |
 | [`references/uwp-graphics-and-middleware.md`](references/uwp-graphics-and-middleware.md) | UWP patches & build recipes for `SDL3-UWP` (`uwp-3.4.20`), `mesa-uwp` (`uwp-26.2.2`), `dawn-uwp`, `angle`, `uwp-dep`, and `xbsx2-windows-dependencies`. |
