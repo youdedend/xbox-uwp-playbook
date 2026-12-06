@@ -1,0 +1,63 @@
+# Xbox 10-Foot Console UI Design System (Game-Adaptive, Anti-Slop)
+
+Distilled from **`pbakaus/impeccable`** (Craft Floor, Modes, Anti-Slop rules), **`nextlevelbuilder/ui-ux-pro-max-skill`** (Semantic Token Architecture & UX Priority Hierarchy), and real shipping Xbox Dev Mode UIs (`Cosmo/KytyPS5`, `BBCPrince/XStation-UWP`, `JYRS20/WWHD-UWP`), adapted specifically for **Xbox Series X|S 10-foot TV, controller-driven ImGui / WinUI 2 / D3D12 launchers and in-game overlays**.
+
+---
+
+## 1. Core Philosophy: Commit to the Game's World From Build #1
+
+Never ship default dark-gray Dear ImGui windows, floating debug boxes, or generic "AI slop" dashboards. Even on v1, a launcher takes only ~200 lines of themed layout code to look like an official console edition.
+
+### Two Modes (from `Impeccable`)
+- **Launcher Home / Title Screen = `Experience` Mode:** Let the game's atmosphere, palette, and key art (loaded from the user's own dump `sce_sys/pic1.png` / `icon0.png` if present, or a clean procedural atmospheric backdrop in the game's palette) lead full-bleed from the first viewport. The UI recedes cleanly into a restrained left or lower-third column.
+- **Settings, Shader Progress & In-Game Quick Menu = `Operate` Mode:** Fast scanability, high contrast, crisp alignment, side-panel drawer over dimmed gameplay (`KytyPS5` style), and tabular numerals for FPS / RAM / frame-time / shader counts.
+
+---
+
+## 2. Xbox 10-Foot TV & Controller Craft Rules (Non-Negotiable)
+
+| Rule | Exact Console Spec (1080p baseline, scale proportionally at 4K) |
+|---|---|
+| **TV Overscan Safe Area** | Keep all interactive elements inside **5% margins** (`96 px` left/right, `54 px` top/bottom at 1920×1080). |
+| **10-Foot Typography** | NEVER use desktop 13px ImGui default! Body: **22–26 px**, Section headings: **28–34 px**, Game title hero: **48–64 px**, Footer hint bar: **20–22 px**. Always use **tabular digits** for FPS, MiB, and percentages so numbers don't jitter. |
+| **Contrast Floor** | Primary text ≥ **4.5:1** contrast; large headings ≥ **3:1**. Tint secondary/muted text from the game's palette hue — NEVER muddy gray-on-gray. |
+| **Controller-First Navigation** | Every screen navigable 100% by D-pad / Left Stick + `A`/`B`/`X`/`Y`/`LB`/`RB`. Unmistakable focus highlight (crisp 2–3 px accent border + subtle fill tint + smooth ~150 ms ease-out transition). Zero mouse-only widgets. |
+| **Single Bottom Hint Bar** | Anchor one clean Xbox-style button prompt bar along the bottom safe margin (e.g., `(A) Play   (X) Settings   (Y) Choose Folder   (B) Back`) using consistent drawn/vector Xbox glyphs — NEVER raw emoji or ASCII `[A]` hacks. |
+| **Real States** | Design explicit, calm **Empty** (no dump found → clear 1-step folder picker / `D:\DevelopmentFiles` guidance), **Progress** (shader baking with progress bar, ETA, and live counts), and **Error** states (plain problem + exact recovery action). |
+
+---
+
+## 3. Hard Anti-Slop Bans (from `Impeccable` Craft Floor)
+
+1. **NO default Dear ImGui window chrome** (no title bars, collapse arrows, resize grips, or floating draggable boxes on console).
+2. **NO nested cards inside cards** and no repetitive grids of identical icon+heading+text boxes.
+3. **NO kicker/eyebrow micro-labels** stacked above headings — let the heading carry its own weight.
+4. **NO gradient text**, no neon zero-offset glow halos, no one-sided colored accent bars down the side of rounded boxes.
+5. **NO emoji or random Unicode glyphs as UI icons** — draw crisp vector/SVG or custom font-atlas icons in one consistent stroke weight.
+6. **NO scattered raw hex/RGBA literals** inside UI draw calls — define a single `ThemeTokens` struct (`bg`, `surface`, `surface_elevated`, `border`, `accent`, `accent_soft`, `text_primary`, `text_muted`, `danger`, `success`, `focus_ring`) and drive every widget from it.
+7. **NO jarring 0 ms state snaps or sluggish >350 ms animations** — use one cohesive exponential ease-out (`~140–220 ms`) for focus transitions and drawer slides.
+8. **NEVER block Frame 1** loading heavy fonts or cover art synchronously — present Frame 1 immediately with the themed backdrop and stream cover art asynchronously.
+
+---
+
+## 4. Game-Adaptive Theme Tokens (Define `DESIGN.md` + `ThemeTokens` Per Game)
+
+Every port should commit a short `DESIGN.md` (palette, font pairing, layout, states) and map it directly to a `ThemeTokens` struct matching the game's exact identity:
+
+| Game / Genre | Background / Surface | Primary Text / Muted | Signature Accent | Typography & Vibe |
+|---|---|---|---|---|
+| **Bloodborne** *(Victorian Gothic)* | `#0B0A0D` / `#16131A` | `#E8DFCE` / `#9E9386` | Blood Crimson `#A61C28` + Tarnished Brass `#B69156` | Classic serif display (Cinzel / Cormorant) + clean sans body; hairline metallic dividers, cathedral stillness. |
+| **Gravity Rush 2** *(Art-Nouveau / Cel)* | `#111428` / `#1B203D` | `#F5F2EB` / `#A7B0D0` | Sunlit Amber `#F2B63D` + Gravity Violet `#7C6CF6` | Bold geometric sans (Manrope / Space Grotesk); crisp high-contrast panels, warm daylight-sky accents. |
+| **P.T.** *(Analog Psychological Horror)* | `#050506` / `#101113` | `#DCE0DA` / `#7C827B` | Clinical Red `#8F1D1D` + Pale Tungsten `#C7C2B4` | Stark minimal sans/mono hybrid; extreme negative space, zero decorative borders, unsettling restraint. |
+| **Demon's Souls** *(Boletarian Fog & Iron)* | `#101318` / `#1A2028` | `#EAE6DC` / `#8C97A4` | Soul-Mist Blue `#7DA9CF` + Forged Iron `#5A6573` | Solemn serif display + crisp sans body; cool mist gradients, stone-carved hierarchy. |
+| **Dynamic Adaptation (Any New Game)** | Sample dominant dark tone from game's `pic1.png` / key art (clamped to L ≤ 12% for TV contrast) | Warm or cool off-white tinted to match backdrop hue | Sample vibrant accent from game's logo/key art (verified ≥ 3:1 contrast) | Pick display font matching the game's era/genre (serif for fantasy/gothic, geometric sans for sci-fi/action, condensed for arcade/racing). |
+
+---
+
+## 5. Implementation Checklist for Xbox UWP Agents
+
+1. **Create `DESIGN.md`** in the repo defining the game's palette tokens, display/body font pair (bundled OFL `.ttf` in `Assets/Fonts/`), safe margins, and screen flow (`Home`, `Choose Dump`, `Shader Prep`, `Settings`, `In-Game Side Drawer`).
+2. **Centralize `ThemeTokens`** in one header (`ui_theme.h`) — zero hardcoded colors in widget code.
+3. **Load bundled OFL fonts** (`Manrope` / `Cinzel` / `Inter` / etc.) cleanly into the ImGui/WinUI atlas at real 10-foot sizes (scaled by `display_height / 1080.0f`).
+4. **Render full-bleed atmospheric backdrop** (user's `pic1.png` with dark scrim gradient if found, otherwise a subtle themed atmospheric gradient — NEVER a flat black void or gray box).
+5. **Audit against the Craft Floor** before shipping: 4.5:1 text contrast, 5% TV safe area, 100% controller navigation, single bottom Xbox hint bar, tabular numbers on all telemetry, zero default ImGui chrome.

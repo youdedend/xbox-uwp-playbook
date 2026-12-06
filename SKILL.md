@@ -154,9 +154,19 @@ Details: `references/rust-uwp.md`, `references/spikes-rust.md`.
 
 ---
 
+## 9. Game-Adaptive 10-Foot Console UI (Impeccable + UI-UX-Pro-Max)
+
+Full design system & per-game tokens: `references/xbox-console-ui-design.md`.
+- **Commit to the game's visual world from Build #1** (write `DESIGN.md` + centralized `ThemeTokens` struct; zero default gray ImGui chrome, zero nested cards, zero emoji icons, zero kicker clutter).
+- **10-foot TV safe specs:** 5% overscan margins (`96×54 px` @ 1080p), body ≥ 22–26 px, hero 48–64 px, contrast ≥ 4.5:1, tabular digits on all FPS/RAM/shader telemetry, single bottom Xbox button-hint bar, 100% controller navigation, smooth ~150 ms ease-out focus transitions.
+- **Experience vs. Operate:** Full-bleed atmospheric backdrop (user's `pic1.png` + dark scrim or game-palette gradient) on launcher Home; clean high-contrast side drawer over dimmed gameplay for in-game Settings/Quick Menu.
+
+---
+
 ## Bundled Resources
 
 Fetch on demand via `get_skill_resources`:
+- `references/xbox-console-ui-design.md` *(NEW — Game-adaptive 10-foot Xbox TV UI system from Impeccable + UI-UX-Pro-Max)*
 - `references/ci-uwp-failure-playbook.md` *(NEW — 15 GitHub Actions UWP first-try-green fixes from 50+ real failed runs)*
 - `references/ps4-ps5-recomp-ports.md` *(NEW — KytyPS5, gow3_xbox, uncharted_xbox, WWHD-UWP, XStation-UWP)*
 - `references/xbox-memory-swap-and-io.md` *(NEW — xbox-swap, DesktopMode_uwp, UWP-Spider-Launcher, xb-homebrew-vault, devmodewiki, libuwp)*
