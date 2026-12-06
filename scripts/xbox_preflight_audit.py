@@ -108,11 +108,55 @@ def audit_dumpbin(dumpbin_path: Path) -> list[str]:
     return errors
 
 
+def compute_scorecard(root: Path) -> None:
+    checks = [
+        ("Gate A", "Line-1 flushed boot log (FlushFileBuffers / BootLog)", re.compile(r"FlushFileBuffers|BootLog|boot\.log")),
+        ("Gate A", "Safe WinRT entry (winrt::make / MTAThread)", re.compile(r"winrt::make<|MTAThread")),
+        ("Gate A", "Startup D3D12 self-test", re.compile(r"RunStartupSelfTest|d3d12_selftest|self-test")),
+        ("Gate B", "Leaf-first FromApp directory / file API", re.compile(r"CreateDirectoryFromAppW|CreateFile2FromAppW")),
+        ("Gate B", "W^X protection helper (VirtualProtectFromApp + FlushInstructionCache)", re.compile(r"VirtualProtectFromApp|FlushInstructionCache")),
+        ("Gate B", r"D:\DevelopmentFiles auto-discovery", re.compile(r"DevelopmentFiles")),
+        ("Gate C", "Committed Dev Mode .pfx or secret signing + github.run_number", re.compile(r"github\.run_number|dev-signing\.pfx|XBOX_CERT_PFX_BASE64")),
+        ("AAA", "Radial deadzone & Impulse Triggers", re.compile(r"ApplyRadialDeadZone|DEAD_ZONE_CIRCULAR|LeftTrigger")),
+        ("AAA", "UWP PLM Suspending deferral (5s deadline)", re.compile(r"GetDeferral|Suspending")),
+        ("AAA", "Series S/X hardware detection (GetGamingDeviceModelInformation)", re.compile(r"GetGamingDeviceModelInformation")),
+        ("AAA", "Crash-loop Safe Mode (boot_guard.flag)", re.compile(r"boot_guard\.flag|BootGuard")),
+        ("AAA", "Atomic save writer (MoveFileExW / .bak / Crc32)", re.compile(r"WriteFileAtomicUwp|MOVEFILE_REPLACE_EXISTING")),
+        ("AAA", "Game-adaptive UI DESIGN.md / ThemeTokens", re.compile(r"ThemeTokens|DESIGN\.md")),
+        ("Docs", "docs/XBOX_LANDMINES.md present", re.compile(r"XBOX_LANDMINES\.md")),
+    ]
+    found = [False] * len(checks)
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for fname in filenames:
+            fpath = Path(dirpath) / fname
+            if fname == "XBOX_LANDMINES.md":
+                found[-1] = True
+            if fname == "DESIGN.md":
+                found[-2] = True
+            if fpath.suffix.lower() not in SOURCE_EXTS and fpath.suffix.lower() not in {".yml", ".yaml", ".ps1", ".md"}:
+                continue
+            try:
+                text = fpath.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            for i, (_, _, pat) in enumerate(checks):
+                if not found[i] and pat.search(text):
+                    found[i] = True
+
+    score = int(round(100.0 * sum(found) / len(checks)))
+    print(f"\n=== XBOX PORT READINESS SCORECARD: {score}% ({sum(found)}/{len(checks)}) ===")
+    for (cat, label, _), ok in zip(checks, found):
+        mark = "PASS" if ok else "MISS"
+        print(f"  [{mark}] [{cat:6s}] {label}")
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Xbox Series X|S Dev Mode UWP Pre-Flight Audit")
+    parser = argparse.ArgumentParser(description="Xbox Series X|S Dev Mode UWP Pre-Flight Audit & Scorecard")
     parser.add_argument("--root", type=Path, help="Repository root to scan for forbidden UWP/D3D12/HLSL patterns")
     parser.add_argument("--manifest", type=Path, help="Path to Package.appxmanifest / AppxManifest.xml to validate")
     parser.add_argument("--dumpbin", type=Path, help="Path to dumpbin /DEPENDENTS /IMPORTS output file")
+    parser.add_argument("--scorecard", action="store_true", help="Print 0-100%% Xbox Port Readiness Scorecard for --root")
     args = parser.parse_args()
 
     all_errors: list[str] = []
@@ -122,6 +166,9 @@ def main() -> int:
         all_errors.extend(audit_manifest(args.manifest))
     if args.dumpbin:
         all_errors.extend(audit_dumpbin(args.dumpbin))
+
+    if args.scorecard and args.root:
+        compute_scorecard(args.root)
 
     if all_errors:
         print(f"XBOX PRE-FLIGHT AUDIT FAILED ({len(all_errors)} issue(s)):", file=sys.stderr)
