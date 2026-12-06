@@ -181,6 +181,8 @@ Fetch on demand via `get_skill_resources`:
 - `references/aaa-console-craft.md` *(NEW — Series S/X presets, Crash-Loop Safe Mode, Atomic Saves, XAG 101/102, Zero-PC FTUE & 4-Question Protocol)*
 - `references/xbox-input-haptics-plm.md` *(NEW — Radial deadzones, Impulse Triggers, UI micro-SFX, Controller disconnect & UWP PLM 5s deferral)*
 - `references/xbox-hdr-vrr-framepacing.md` *(NEW — DXGI 1.3 Waitable Swapchains, VRR ALLOW_TEARING, flat 30/60/120 Hz pacing, HDR10 PQ & FSR ratios)*
+- `references/phone-to-xbox-workflow.md` *(NEW — Zero-PC Phone-to-Xbox QR/Wi-Fi log server, browser upload & phone SSH)*
+- `scripts/xbox_preflight_audit.py` *(NEW — Zero-dependency Python guardrail auditor for local & CI enforcement)*
 - `references/xbox-console-ui-design.md` *(Game-adaptive 10-foot Xbox TV UI system from Impeccable + UI-UX-Pro-Max)*
 - `references/ci-uwp-failure-playbook.md` *(15 GitHub Actions UWP first-try-green fixes from 50+ real failed runs)*
 - `references/ps4-ps5-recomp-ports.md` *(NEW — KytyPS5, gow3_xbox, uncharted_xbox, WWHD-UWP, XStation-UWP)*

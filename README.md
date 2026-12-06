@@ -29,6 +29,10 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 | [`references/stack-inventory.md`](references/stack-inventory.md) | Reusable Xbox UWP libraries and dependency stack. |
 | [`references/install-guide.md`](references/install-guide.md) | CLI Visual Studio Build Tools provisioning for UWP. |
 | [`references/spikes-sdl3.md`](references/spikes-sdl3.md) & [`references/spikes-rust.md`](references/spikes-rust.md) | Minimal verification spikes to prove the toolchain before porting. |
+| [`PROMPT_STARTER.md`](PROMPT_STARTER.md) | **1-Paste Universal New-Port Bootstrapper** — Drop into any brand-new Arena AI session so it pulls the templates, audit script, Gates A/B/C, and AAA Console Craft from commit #1. |
+| [`scripts/xbox_preflight_audit.py`](scripts/xbox_preflight_audit.py) | **Automated 1-Command Guardrail Auditor** — Zero-dependency Python script for local & CI enforcement (catches `PAGE_EXECUTE_READWRITE`, `GetCachedBlob`, `CreatePipelineLibrary`, `UpdateTileMappings`, HLSL `fma()`, wrong `AppxManifest.xml` element order, desktop `VCRUNTIME140.dll`, and `LoadLibraryA`). |
+| [`templates/`](templates/) | **Drop-In C++20 Single Headers & Golden CI Workflow** — `xbox_boot_log.h`, `xbox_atomic_save.h`, `xbox_gamepad_feel.h`, `xbox_hardware_tier.h`, `xbox_safe_mode.h`, and `xbox-uwp-ci.yml`. |
+| [`references/phone-to-xbox-workflow.md`](references/phone-to-xbox-workflow.md) | **Zero-PC Phone-to-Xbox Workflow** — Built-in local Wi-Fi QR/HTTP log exporter (`http://<xbox-ip>:8080/logs`), browser dump upload receiver, phone SSH loopback, and zero-PC in-place MSIX updates. |
 | [`scripts/provision-uwp.cmd`](scripts/provision-uwp.cmd) | Automated Windows UWP Build Tools provisioning script. |
 
 ---

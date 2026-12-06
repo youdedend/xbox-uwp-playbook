@@ -1,0 +1,118 @@
+# Golden First-Try-Green Xbox Series X|S Dev Mode (UWP) GitHub Actions Workflow
+# Implements Gate C (https://github.com/youdedend/xbox-uwp-playbook/blob/main/references/ci-uwp-failure-playbook.md)
+# - Explicit \x64\ SDK tools (makeappx.exe, signtool.exe) & vswhere dumpbin.exe
+# - Manifest staged strictly as AppxManifest.xml with monotonic Version = 0.1.<run_number>.0
+# - Persistent Dev Mode signing (.pfx from secret or committed xbox/dev-signing.pfx, NEVER random per run)
+# - Ninja -k 0 so every compile error surfaces in a single run
+# - Automated xbox_preflight_audit.py gate
+name: Xbox UWP (x64 MSIX)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  preflight-audit:
+    name: Pre-Flight Source & Manifest Audit (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Xbox UWP Pre-Flight Audit
+        run: python3 scripts/xbox_preflight_audit.py --root . --manifest xbox/Package.appxmanifest
+
+  build-uwp-msix:
+    name: Build, Audit & Package Xbox UWP MSIX
+    needs: preflight-audit
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Locate MSVC, Ninja, x64 Windows SDK tools & dumpbin
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "Visual Studio Build Tools not found" }
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1
+          $sdkRoot = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          $sdkVer = (Get-ChildItem "$sdkRoot\bin" -Directory | Where-Object { Test-Path "$($_.FullName)\x64\makeappx.exe" } | Sort-Object Name | Select-Object -Last 1).Name
+          if (-not $sdkVer) { throw "Windows SDK x64 makeappx.exe not found" }
+          "SDK_VERSION=$sdkVer" >> $env:GITHUB_ENV
+          "MAKEAPPX=$sdkRoot\bin\$sdkVer\x64\makeappx.exe" >> $env:GITHUB_ENV
+          "SIGNTOOL=$sdkRoot\bin\$sdkVer\x64\signtool.exe" >> $env:GITHUB_ENV
+          "DUMPBIN=$($dumpbin.FullName)" >> $env:GITHUB_ENV
+          Write-Host "SDK=$sdkVer  DUMPBIN=$($dumpbin.FullName)"
+
+      - name: Configure & Build UWP (Ninja -k 0)
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -S . -B build-uwp -G Ninja ^
+            -DCMAKE_SYSTEM_NAME=WindowsStore ^
+            -DCMAKE_SYSTEM_VERSION=%SDK_VERSION% ^
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-uwp -- -k 0
+
+      - name: Audit Packaged PE Imports (VCRUNTIME140_APP, zero forbidden desktop imports)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build-uwp -Recurse -Filter "*.exe" | Select-Object -First 1
+          if (-not $exe) { throw "No UWP .exe produced" }
+          & $env:DUMPBIN /DEPENDENTS /IMPORTS $exe.FullName | Out-File build-uwp\dumpbin.txt -Encoding utf8
+          python scripts/xbox_preflight_audit.py --dumpbin build-uwp\dumpbin.txt
+
+      - name: Stage AppxManifest.xml (auto-increment Version) & Pack MSIX
+        shell: pwsh
+        run: |
+          $stage = "$PWD\build-uwp\stage"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          # Copy built exe, packaged DLLs, shaders, and Assets into $stage here...
+          # CRITICAL: makeappx requires the staged manifest to be named AppxManifest.xml!
+          [xml]$xml = Get-Content "xbox\Package.appxmanifest"
+          $ver = "0.1.${{ github.run_number }}.0"
+          $xml.Package.Identity.Version = $ver
+          $xml.Save("$stage\AppxManifest.xml")
+
+          $log = "$PWD\build-uwp\makeappx.log"
+          $proc = Start-Process -FilePath $env:MAKEAPPX -ArgumentList @("pack", "/o", "/d", $stage, "/p", "$PWD\build-uwp\App_$ver.msix") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          if ($proc.ExitCode -ne 0) {
+            Get-Content $log, "$log.err" -ErrorAction SilentlyContinue | Select-Object -Last 80
+            throw "makeappx failed with exit code $($proc.ExitCode)"
+          }
+
+      - name: Sign MSIX (Persistent Cert Secret or Committed Dev Key — NEVER random per run)
+        shell: pwsh
+        env:
+          XBOX_CERT_PFX_BASE64: ${{ secrets.XBOX_CERT_PFX_BASE64 }}
+          XBOX_CERT_PFX_PASSWORD: ${{ secrets.XBOX_CERT_PFX_PASSWORD }}
+        run: |
+          $msix = (Get-ChildItem build-uwp -Filter "*.msix" | Select-Object -First 1).FullName
+          $pfx = "$PWD\xbox\dev-signing.pfx"
+          $pw  = "devmode"
+          if ($env:XBOX_CERT_PFX_BASE64) {
+            $pfx = "$PWD\build-uwp\secret-signing.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:XBOX_CERT_PFX_BASE64))
+            $pw = $env:XBOX_CERT_PFX_PASSWORD
+          }
+          if (-not (Test-Path $pfx)) { throw "Missing signing certificate ($pfx). Commit xbox/dev-signing.pfx or set XBOX_CERT_PFX_BASE64." }
+          # Export matching .cer for one-time Xbox Device Portal trust
+          $secure = ConvertTo-SecureString $pw -AsPlainText -Force
+          $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfx, $secure)
+          [IO.File]::WriteAllBytes("$PWD\build-uwp\dev-signing.cer", $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+          # CRITICAL: Never pass /td without /tr!
+          $log = "$PWD\build-uwp\signtool.log"
+          $proc = Start-Process -FilePath $env:SIGNTOOL -ArgumentList @("sign", "/v", "/fd", "SHA256", "/f", $pfx, "/p", $pw, $msix) -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          if ($proc.ExitCode -ne 0) {
+            Get-Content $log, "$log.err" -ErrorAction SilentlyContinue | Select-Object -Last 60
+            throw "signtool failed with exit code $($proc.ExitCode)"
+          }
+
+      - name: Upload Signed MSIX + Certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xbox-UWP-MSIX
+          path: |
+            build-uwp/*.msix
+            build-uwp/*.cer
