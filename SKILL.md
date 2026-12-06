@@ -1,0 +1,166 @@
+---
+name: xbox-uwp-lab
+description: 'Sourced playbook and engineering reference for porting C/C++ and Rust software (especially PS4/PS5/PS3/PC emulators, static recomps, and graphical apps) to Xbox Series X|S Developer Mode (UWP). Covers the 5-step wrap-don''t-fork recipe, AppContainer/W^X JIT limits, UWP filesystem (...FromApp APIs, D:\DevelopmentFiles, never StorageFolder), >5,120 MiB swap-backed memory (xbox-swap, LZ4-compressed paging), SraKmd_arden D3D12 SM 6.4 hardware limits & guards (G1-G15), SDL3-UWP 3.4.20, mesa-uwp 26.2.2, dawn-uwp, angle, libuwp, Device Portal REST deploy, and 15 verified live Xbox Series S/X hardware landmines. Triggers: Xbox UWP, Xbox Dev Mode, port to Xbox, UWP emulator, Device Portal, AppContainer, SDL3-uwp, uwp-dep, Rust UWP, VirtualAllocFromApp, broadFileSystemAccess, xbox-swap, KytyPS5, Mesa Dozen, بورت للاكسبوكس، تطويع UWP، إكسبوكس ديف مود.'
+---
+# Xbox Dev Mode UWP Porting Lab
+
+Sourced engineering reference derived from `marcelofrau/xbox-uwp-lab`, deeply enriched with **22 shipping 2025–2026 Xbox Dev Mode UWP repositories** (`Cosmo/KytyPS5`, `Cosmo/gow3_xbox`, `Cosmo/uncharted_xbox`, `JYRS20/WWHD-UWP`, `BBCPrince/XStation-UWP`, `XboxEmulationHub/xbox-swap`, `Pedro1234-code/DesktopMode_uwp`, `BBCPrince/UWP-Spider-Launcher`, `Cosmo/xb-homebrew-vault`, `XboxEmulationHub/devmodewiki`, `XboxEmulationHub/SDL3-UWP`, `XboxEmulationHub/mesa-uwp`, `XboxEmulationHub/dawn-uwp`, `XboxEmulationHub/angle`, `XboxEmulationHub/libuwp`, `XboxEmulationHub/uwp-dep`, `XboxEmulationHub/xbsx2-windows-dependencies`, `XboxEmulationHub/XBSX2`, `XboxEmulationHub/dolphin`, `XboxEmulationHub/RetroArch`, `XboxEmulationHub/dusklight-uwp`, `BBCPrince/xenia-uwp-netplay`), and hardened with real Xbox Series S hardware bring-up lessons from `BloodborneXbox`, `GR2TOXBOX`, `P.T.Xbox`, and `DemonSoulsXbox`.
+
+Use bundled `references/*.md` via `get_skill_resources` when you need deep citations, exact code patterns, or full walkthroughs.
+
+---
+
+## 0. MANDATORY Zero-Crash v1 & First-Launch Pre-Flight Gate
+
+**NEVER ship a v1 Xbox UWP build until BOTH gates below are 100% implemented and verified in CI.** These two gates eliminate >90% of all "crashes on first app open" and "crashes on first game launch" bugs before the MSIX ever touches a console:
+
+### Gate A — App Startup Survival (Zero Crash Before Frame 1)
+1. **Line-1 write-through boot log:** Open append-only `LocalState\<app>_boot.log` (`CreateFile2FromAppW` + `WriteFile` + `FlushFileBuffers`) on line 1 of `WinMain`/`wWinMain`, wrapped in SEH + `winrt::hresult_error`/`Platform::Exception^` + `std::exception` handlers, BEFORE SDL/D3D12/window init.
+2. **Safe WinRT entry + heap allocation:** Always `winrt::make<T>()` (never stack-allocated `winrt::implements`) or `[Platform::MTAThread]` in C++/CX; heap-allocate `App`/emulator state (`std::make_unique`) to avoid overflowing the 1 MiB UWP main-thread stack.
+3. **Present Frame 1 first:** Activate `CoreWindow` and present Frame 1 **before** any USB scan, asset loading, or shader warming (beats Xbox's ~250 ms PLM activation watchdog).
+4. **Compile-time D3D12 wiring `#error`:** Add `#if defined(<UWP_MACRO>) && !defined(<D3D12_MACRO>) #error ... #endif` so D3D12 factories can never silently compile out.
+5. **Startup D3D12 self-test:** On init, verify FL 11.0 / SM 6.4, non-null `pAdapter` passed to `D3D12MA::CreateAllocator` (with `ALLOCATOR_FLAG_NONE` fallback), and a 1-dispatch compute + fence round-trip before touching guest code.
+6. **Automated CI binary/import audit:** Fail CI if any packaged `.exe`/`.dll` imports desktop `VCRUNTIME140.dll` (must be `VCRUNTIME140_APP.dll` / `/MD`), forbidden desktop DLLs, or misses required packaged DLLs (`dxil.dll`, `SDL3.dll`, VCLibs).
+7. **In-place upgrade signing from Build #1:** Commit ONE stable Dev Mode test `.pfx` (preferring GitHub Secrets if set) + auto-increment `Package.appxmanifest` `Version` via `0.1.${{ github.run_number }}.0`.
+
+### Gate B — First-Game-Launch Survival (Zero Crash Entering Guest Code)
+1. **Leaf-first `CreateDirectories`:** Create leaf first; recurse to parent ONLY on `ERROR_PATH_NOT_FOUND` (never walk from drive root `Q:\Users\...`).
+2. **Unit-tested central W^X helper:** Every post-seal hook, detour, relocation, or patcher goes through `VirtualProtectFromApp(PAGE_READWRITE)` → write → `FlushInstructionCache` → `VirtualProtectFromApp(PAGE_EXECUTE_READ)`. Zero `PAGE_EXECUTE_READWRITE` anywhere; verify with a host unit test + grep gate in CI.
+3. **Unit-tested 5,120 MiB memory clamp:** Clamp guest memory cleanly to Xbox's 5,120 MiB pool AND test BOTH `new_size < old_size` and `new_size == old_size` (equal-ceiling no-shrink) in host unit tests.
+4. **Hardwired Xbox D3D12 (`SraKmd_arden`) guards:** Zero `CreateReservedResource`/`UpdateTileMappings` on buffers (use 32 MiB slabs), zero `GetCachedBlob()`, zero `CreatePipelineLibrary()`, `bSupportsLogicOp = false`, no 96-bit RGB32 textures, no constant-alpha blend factors, swapchain ≤ `3840×2160`, compute LDS ≤ 32 KiB, bounded 1.5–2s GPU fence waits.
+5. **Zero I/O under mutexes & zero cross-thread GPU/copy deadlocks:** Snapshot under mutex, write/rename unlocked; present thread never runs guest copies; copy threads never wait on GPU thread.
+6. **Auto-scan `D:\DevelopmentFiles` + USB** and validate folder writability before saving caches.
+
+---
+
+## 1. The 5-Step Port Recipe
+
+Every working Xbox UWP port converges on five structural moves (details: `references/port-recipe.md`):
+
+1. **Wrap, don't fork.** Keep upstream as a `STATIC` library (or `DLL` loaded via `LoadPackagedLibrary`) and create a separate UWP target that owns the WinRT entry point (`IFrameworkViewSource`/`IFrameworkView` or `SDL_WinRTRunApp`). Keeps upstream mergeable.
+2. **Add `Package.appxmanifest` in the UWP target folder.**
+   - Declare `rescap` namespace, `Executable="$targetnametoken$.exe"`, `EntryPoint="<Namespace>.App"`.
+   - Pin `MinVersion="10.0.17763.0"` (required by `broadFileSystemAccess`).
+   - Full tile/logo asset set (44/71/150/310 + splash + store logo) at exact sizes is a hard gate (`APPX1619`), or use an assetless MSIX for spikes.
+3. **Force Store / AppContainer mode + CRT swap.**
+   - **MSBuild:** `<AppContainerApplication>true</AppContainerApplication>`, `<ApplicationType>Windows Store</ApplicationType>`.
+   - **CMake:** `set(CMAKE_SYSTEM_NAME WindowsStore)` and `set(CMAKE_SYSTEM_VERSION 10.0.19041.0)` (or build with SDK `10.0.26100.0` while keeping `WindowsTargetPlatformMinVersion=10.0.19041.0` or `10.0.17763.0`).
+   - **CRT swap:** Always use `/MD` (verify `VCRUNTIME140_APP.dll` via `dumpbin /DEPENDENTS`, never desktop `VCRUNTIME140.dll`, squash lingering `/MT`). Link `vccorlib(d).lib` **before** `msvcrt(d).lib` with matching `/nodefaultlib:` flags.
+   - **CPU tuning for Xbox Series X|S:** Target `x86-64-v3` (AVX2, FMA, BMI), tuned for Zen 2, with ThinLTO in Release builds (`KytyPS5`).
+   - **`/ZW` scoping:** Enable `/ZW` **only** on the WinRT shell TU (or use C++/WinRT with `clang-cl`, since `/ZW` is MSVC-only); keep it off everywhere else.
+4. **Force-include a POSIX/CRT shim header (`/FI`).** Inject a single prefix header (e.g. `uwp_prefix.h`) providing missing symbols (`clock_gettime`, `ssize_t`, `strcasecmp`, `S_ISDIR`, `dirent`, `unistd.h`, `strings.h`, 2-arg `mkdir`, `ftruncate`).
+5. **Deploy over Device Portal (port `11443`), not Visual Studio Remote Debugger.** Use Device Portal REST API + out-of-band TCP log sidecar (ports `9000–9009`, `xb-homebrew-vault` XRay) + immediate write-through `LocalState` boot logs.
+
+---
+
+## 2. Hard Platform Limitations & Breakthrough Solutions (Xbox Dev Mode / AppContainer)
+
+Check these **before** assuming a failure is a toolchain or code bug (full citations: `references/devmode-limitations.md`, `references/ps4-ps5-recomp-ports.md`, `references/xbox-memory-swap-and-io.md`):
+
+- **App Mode vs. Game Mode memory split:** `<rescap:Capability Name="expandedResources" />` unlocks **5,120 MiB** in Game Mode.
+- **Exceeding 5,120 MiB via Swap + LZ4 Compressed RAM:**
+  - `KytyPS5` runs PS5 games inside 5 GiB using **64 KiB demand-committed lazy windows** + a **512 MiB LZ4-compressed RAM read cache** (~20 µs restore) in front of a swap file (~600 µs restore) + mip-dropping large read-only textures + D3D12 hardware video decode (~150 MiB saved).
+  - `XboxEmulationHub/xbox-swap` provides a drop-in `o1heap` + `VirtualAlloc2FromApp(MEM_RESERVE_PLACEHOLDER)` + VEH + `FILE_FLAG_NO_BUFFERING` swap allocator for cold CPU allocations >5 GiB.
+- **Strict W^X for JIT / dynarec / guest code:**
+  - `PAGE_EXECUTE_READWRITE` is rejected; plain `VirtualAlloc`/`VirtualProtect` fail in AppContainer.
+  - Require `<Capability Name="codeGeneration" />`; allocate `VirtualAllocFromApp(..., PAGE_READWRITE)` → emit/patch → `FlushInstructionCache` → `VirtualProtectFromApp(..., PAGE_EXECUTE_READ)`.
+- **No dynamic loading outside the package:** DLLs can ONLY be loaded from the **app package** (`LoadPackagedLibrary`) or **`LocalState`** — NEVER from USB (`E:\`).
+- **Display lies on Xbox:** `CoreWindow` always reports `1920x1080`, even at 4K. Query HDMI mode via `HdmiDisplayInformation`, `libuwp`'s **`uwp_GetCachedRefreshRate()`** (never poll WinRT every frame!), or **`XboxEmulationHub/SDL3-UWP` (`uwp-3.4.20`)** which returns real TV resolution from `SDL_GetWindowSize`. Strictly clamp swapchain ≤ `3840 × 2160` (larger removes the device).
+- **Graphics backend reality (`SraKmd_arden`):**
+  - Native D3D12 (or Mesa Dozen / `dawn-uwp` / `angle`) caps at **Feature Level 11.0 / Shader Model 6.4**.
+  - **NO** Agility SDK, **NO** DXR, **NO** Enhanced Barriers, **NO** `bSupportsLogicOp`, **NO** `ID3D12PipelineState::GetCachedBlob()`, **NO** `CreatePipelineLibrary`, **NO** 16-bit shader ops, **NO** 64-bit atomics, **NO** barycentrics, **NO** mesh shaders, **NO** SM 6.6 dynamic heap indexing.
+- **Startup activation watchdog (~225–250 ms):** Reach activated state and present Frame 1 fast. Guard `OutputDebugString` in release builds.
+- **Input & Loopback:** Use `Windows.Gaming.Input.Gamepad`, `xinputuap.lib`, or SDL3-UWP. Native USB Mouse APIs on Xbox require Microsoft's CN on the signing cert (`DesktopMode_uwp`). Loopback exemption can be enabled from any phone/PC via SSH (`DevToolsUser` + VS PIN): `CheckNetIsolation.exe LoopbackExempt -a -n="<PFN>"`.
+
+---
+
+## 3. Filesystem Strategy on Xbox UWP
+
+Full details: `references/filesystem.md`, `references/xbox-memory-swap-and-io.md`.
+
+- **Never use WinRT `StorageFolder` for arbitrary drive/path traversal on Xbox.** Use `<fileapifromapp.h>` (`CreateFile2FromAppW`, `FindFirstFileExFromAppW`, etc.) with `broadFileSystemAccess` + `removableStorage` + `expandedResources` + `codeGeneration`.
+- **Internal storage auto-discovery (`KytyPS5`, `gow3_xbox`):** Auto-scan **`D:\DevelopmentFiles`** (up to 3 levels deep) in addition to USB drives (`E:\`) — the Xbox folder picker hides `D:\DevelopmentFiles`, even though apps may read it directly!
+- **Linux-copied USB trap (`devmodewiki`):** NTFS USB drives populated from Linux often lack Xbox `ALL APPLICATION PACKAGES` read ACLs and fail silently; probe writability/readability at startup and alert the user (`xenia-uwp-netplay`, `xb-homebrew-vault`).
+- **Zero-USB transfers (`UWP-Spider-Launcher`, `XStation-UWP`):** Built-in local Wi-Fi HTTP/WebSocket folder receiver lets users upload dumps from a phone/PC browser directly into Xbox storage.
+
+---
+
+## 4. Toolchain, Middleware & Ecosystem
+
+Details: `references/stack-inventory.md`, `references/uwp-graphics-and-middleware.md`, `references/mature-emulator-patterns.md`.
+
+- **`XboxEmulationHub/SDL3-UWP` (`uwp-3.4.20`):** TV output resolution via `SDL_GetWindowSize`, minimal UWP picker, fixes joystick busy-loop.
+- **`XboxEmulationHub/mesa-uwp` (`uwp-26.2.2`) & Mesa Dozen:** Build with `--uwp` or MSVC `/DELAYLOAD:user32.dll /DELAYLOAD:gdi32.dll /DELAYLOAD:shell32.dll /DELAYLOAD:version.dll delayimp.lib` (`gow3_xbox`). Apply `WWHD-UWP`'s `dzn_descriptor_set.c` `used_set_count` reset patch for big CPU savings.
+- **`XboxEmulationHub/dawn-uwp` (WebGPU)**, **`XboxEmulationHub/angle` (GLES 2/3)**, **`XboxEmulationHub/libuwp`**, **`XboxEmulationHub/uwp-dep`**.
+
+---
+
+## 5. Signing & Device Portal Deployment
+
+Details: `references/deploy.md`, `references/xbox-memory-swap-and-io.md`.
+
+- Device Portal REST API: `https://<xbox-ip>:11443` (NOT `10343`). Note `0x80073D02` dependency-settle quirk (`xb-homebrew-vault`): verify against `InstalledPackages` rather than polling forever.
+
+---
+
+## 6. Rust on Xbox UWP
+
+Details: `references/rust-uwp.md`, `references/spikes-rust.md`.
+
+---
+
+## 7. Port Feasibility & Spike-First Workflow
+
+1. Prove the environment with ordered spikes (`references/spikes-sdl3.md`, `references/spikes-rust.md`).
+2. Research dossiers: disqualifying questions first with real `file:line` citations.
+
+---
+
+## 8. Cross-Project Real Xbox Series S/X Hardware Landmines (Verified Live — 15 Rules)
+
+**ALWAYS check and prevent every single one of these across ALL Xbox UWP projects before shipping a build:**
+
+1. **C++/WinRT `CoreApplication::Run` stack fastfail:** NEVER pass a stack-allocated `winrt::implements` (`GameViewSource{}`) to `CoreApplication::Run(...)` — ALWAYS use `winrt::make<T>()`. In C++/CX (`/ZW`), ALWAYS annotate `WinMain` with `[Platform::MTAThread]`.
+2. **D3D12MA v3 `pAdapter` & `SetResource(nullptr)` bugs:** `D3D12MA::CreateAllocator` ALWAYS requires a non-null `pAdapter` (`IDXGIAdapter*`) or returns `E_INVALIDARG`. Never call `allocation->SetResource(nullptr)` when `ppvResource == nullptr`; use D3D12MA's two-reference pattern (`IID_PPV_ARGS(&raw)`). Fall back from `ALLOCATOR_FLAG_DEFAULT_POOLS_NOT_ZEROED` to `ALLOCATOR_FLAG_NONE`.
+3. **Post-seal strict W^X write fault:** Once guest `.text` is sealed to `PAGE_EXECUTE_READ`, EVERY post-load hook, detour, relocation, PLT resolver, or PRX patcher MUST wrap writes in `VirtualProtectFromApp(PAGE_READWRITE)` → write → `FlushInstructionCache` → `VirtualProtectFromApp(PAGE_EXECUTE_READ)`.
+4. **Xbox D3D12 driver (`umd12ddi_arden` / `SraKmd_arden`) traps:**
+   - **NEVER** use `CreateReservedResource` + `UpdateTileMappings` on D3D12 buffers (`umd12ddi_arden` asserts). Use compact on-demand **32 MiB committed slabs** + fence-deferred retirement (and free replaced arenas — `gow3_xbox` fixed a 460 MiB/hr leak!).
+   - **NEVER** call `ID3D12PipelineState::GetCachedBlob()` OR `CreatePipelineLibrary()` (both cause device removed).
+   - **NEVER** create **96-bit RGB32 textures** (removes device — widen to 128-bit), **constant-alpha blend factors** (fails PSO with `E_INVALIDARG`), **swapchains > 3840×2160** (removes device), **`bSupportsLogicOp = true`**, or **compute LDS > 32 KiB** (`KytyPS5` G1/G4/G8/G15, `dolphin`).
+   - **BC texture array small-mip copy bug & broken predication (`KytyPS5`):** CPU-write small BC texture array layers; avoid D3D12 predication on Series X.
+   - **64-lane waves & SM 6.4 helper lanes (`KytyPS5`):** Mask 32-lane programs to their half-wave; exclude helper lanes from `S_WQM` `EXEC` words or waterfall loops hang the GPU.
+   - **NEVER** wait `INFINITE` on GPU fences (1.5–2s timeout, check `GetDeviceRemovedReason()`, halt guest GPU on hang). Never treat `UINT64_MAX` (device-removed sentinel) as completed retirement.
+   - **`DXGI_PRESENT_DO_NOT_WAIT` + `DXGI_ERROR_WAS_STILL_DRAWING` is NOT a GPU hang:** Treat as normal vsync pacing; never log as `gpu hung` or spam logs.
+5. **No disk I/O under coordinator/worker mutexes & no cross-thread GPU/copy deadlocks:** Snapshot under mutex, release mutex, then write/rename unlocked. Present thread must NEVER run guest memory copies; copy threads must NOT wait on the GPU thread (`gow3_xbox`, `uncharted_xbox`).
+6. **AppContainer `CreateDirectories` ancestor-walk trap:** Never walk from drive root (`Q:\Users\...` returns `ERROR_ACCESS_DENIED` above `LocalState`). Create leaf first; recurse to parent ONLY on `ERROR_PATH_NOT_FOUND`.
+7. **1 MiB UWP main-thread stack & zero-log silent boot death:** Heap-allocate large `App`/emulator structs (`std::make_unique`). ALWAYS open a write-through, append-only `LocalState\<app>_boot.log` on **line 1 of `WinMain`/`wWinMain`** with SEH + WinRT + C++ exception capture BEFORE SDL/D3D12 init.
+8. **`clang-cl` + Store CMake traps:** Never place UWP compile definitions only inside `elseif(MSVC)` (`clang-cl` enters `if(Clang)` first). Never pass MSVC-only `/experimental:c11atomics` to `clang-cl`. UCRT lacks POSIX 2-arg `mkdir` and `ftruncate`. Verify `VCRUNTIME140_APP.dll` (never desktop `VCRUNTIME140.dll`).
+9. **In-place MSIX/APPX upgrades on Xbox Dev Mode (NEVER force uninstall & wipe `LocalState`):**
+   - Auto-increment `Package.appxmanifest` `Version` on every CI build (`0.1.${{ github.run_number }}.0`).
+   - NEVER regenerate a random `New-SelfSignedCertificate` per CI run. Prefer `XBOX_CERT_PFX_BASE64` + `XBOX_CERT_PFX_PASSWORD` secrets if set, and fall back to ONE committed Dev Mode test `.pfx` (like `DolphinWinRT_TemporaryKey.pfx` / `KytyPS5` public test key, OpenSSL PKCS#12 `-certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1` + Code Signing EKU `1.3.6.1.5.5.7.3.3`).
+10. **Branch hygiene (NEVER branch from stale `main`):** Always fast-forward from the latest verified `arena/*` branch and verify `git log` contains all prior milestone commits before editing.
+11. **Pre-clamped memory maps (`SetupMemoryRegions` equal-ceiling trap):** Guard shrink logic with `if (new_size < old_size)` and `it != map.end()` so equal-size console ceilings never assert.
+12. **Compile-time D3D12 factory wiring guard:** Always pair UWP targets with `#if defined(<UWP_MACRO>) && !defined(<D3D12_MACRO>) #error ... #endif` so D3D12 factories can never silently compile out.
+13. **Xbox Threading & Audio Timing (`KytyPS5`):** Pin GPU thread to its own core (SMT sibling idle), keep guest threads at normal priority and GPU/interrupt threads above normal. For guest sleeps ≥ 2 OS ticks, sleep until 1 tick early then yield (fixes 48 kHz audio underruns). Never spawn threads inside Windows APCs (queue to dispatcher thread).
+14. **Precompile Ordering & Ubershader Caps (`KytyPS5`, `dolphin`):** Build largest pipelines first (and on the idle GPU core) before gameplay; cap ubershader texgen/dual-src/early-depth permutations on Xbox so `SraKmd_arden` doesn't OOM during compilation.
+15. **ATRAC9 & Storage Hygiene (`KytyPS5`, `gow3_xbox`, `XStation-UWP`):** Pad split ATRAC9 decode buffers with 16 spare bytes (`LibAtrac9` over-reads up to 3 bytes); retry transient USB save writes for up to 2s; auto-discover `D:\DevelopmentFiles` in addition to USB.
+
+---
+
+## Bundled Resources
+
+Fetch on demand via `get_skill_resources`:
+- `references/ps4-ps5-recomp-ports.md` *(NEW — KytyPS5, gow3_xbox, uncharted_xbox, WWHD-UWP, XStation-UWP)*
+- `references/xbox-memory-swap-and-io.md` *(NEW — xbox-swap, DesktopMode_uwp, UWP-Spider-Launcher, xb-homebrew-vault, devmodewiki, libuwp)*
+- `references/uwp-graphics-and-middleware.md` *(NEW — SDL3-UWP 3.4.20, mesa-uwp 26.2.2, dawn-uwp, angle, uwp-dep, xbsx2-windows-dependencies)*
+- `references/mature-emulator-patterns.md` *(NEW — XBSX2, dolphin, RetroArch, dusklight-uwp, xenia-uwp-netplay)*
+- `references/devmode-limitations.md`
+- `references/port-recipe.md`
+- `references/filesystem.md`
+- `references/stack-inventory.md`
+- `references/install-guide.md`
+- `references/deploy.md`
+- `references/rust-uwp.md`
+- `references/spikes-sdl3.md`
+- `references/spikes-rust.md`
+- `scripts/provision-uwp.cmd`
