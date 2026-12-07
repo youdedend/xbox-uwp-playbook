@@ -83,4 +83,10 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
     - When building Mesa Dozen for UWP with MSVC, pass `['/DELAYLOAD:user32.dll', '/DELAYLOAD:gdi32.dll', '/DELAYLOAD:shell32.dll', '/DELAYLOAD:version.dll', 'delayimp.lib']` so AppContainer static import audits (`dumpbin /DEPENDENTS`) pass cleanly.
 22. **Pre-Built Heavy Dependencies via Cache / Dedicated Deps Releases (`Cosmo/KytyPS5` `65dcdc1`, `XboxEmulationHub/XBSX2` `487e047`):**
     - Fetch and cache heavy dependencies (`glslang`, `FidelityFX SDK`, `FFmpeg`, `LLVM`) once via `actions/cache@v4` or a dedicated prebuilt deps release repo triggered by `repository_dispatch` so main UWP CI stays under 5–10 minutes instead of hitting runner timeouts.
+23. **Fast 2–4 Minute Iteration on 4-Core `windows-latest` Runners (`sccache` + `/Z7` + No Dev LTO):**
+    - Install `sccache` (direct download, avoiding org-blocked third-party actions) and cache `SCCACHE_DIR` with `actions/cache@v4` (save/restore key on branch + OS).
+    - **Critical MSVC/clang-cl trap:** Pass **`/Z7`** (embedded debug info), NEVER `/Zi`, or `sccache` silently misses every single translation unit!
+    - Keep Whole-Program LTO (`/GL` / `-flto` / ThinLTO) **OFF** on `arena/*` / dev test branches (enable LTO only on tagged final releases) — saves 3–8 minutes per link.
+    - Gate non-Xbox desktop jobs (e.g., `win64-d3d12`) to `main`/tags or path filters so Xbox UWP iteration pushes don't waste runner time rebuilding desktop binaries.
+
 
