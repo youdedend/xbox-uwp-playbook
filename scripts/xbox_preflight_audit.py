@@ -91,17 +91,50 @@ def audit_manifest(manifest_path: Path) -> list[str]:
     if seen_indices != sorted(seen_indices):
         errors.append(f"{manifest_path}: Gate C: Top-level elements out of schema order ({children}); expected subset of {MANIFEST_TOP_ORDER}.")
 
-    # Check Capabilities order: <Capability> / <uap:Capability> MUST precede <rescap:Capability>
+    # Check TargetDeviceFamily: Xbox Dev Mode rejects Windows.Desktop-only packages
+    tdf_names = []
+    for elem in root.iter():
+        if local_tag(elem.tag) == "TargetDeviceFamily":
+            name = elem.attrib.get("Name", "")
+            if name:
+                tdf_names.append(name)
+    if tdf_names and not any(n in ("Windows.Universal", "Windows.Xbox") for n in tdf_names):
+        errors.append(
+            f"{manifest_path}: Xbox Install Blocker: TargetDeviceFamily is {tdf_names}; Xbox Dev Mode requires 'Windows.Universal' (or 'Windows.Xbox'), NOT 'Windows.Desktop'."
+        )
+
+    # Check Application EntryPoint: Windows.FullTrustApplication is Desktop Bridge only (rejected on Xbox)
+    for elem in root.iter():
+        if local_tag(elem.tag) == "Application":
+            ep = elem.attrib.get("EntryPoint", "")
+            if ep == "Windows.FullTrustApplication":
+                errors.append(
+                    f"{manifest_path}: Xbox Install Blocker: EntryPoint='Windows.FullTrustApplication' is Desktop Bridge only; use '<AppName>.App' for Xbox UWP."
+                )
+
+    # Check Capabilities order + forbidden runFullTrust + required expandedResources
+    has_expanded_resources = False
     for child in root:
         if local_tag(child.tag) == "Capabilities":
             seen_rescap = False
             for cap in child:
                 is_rescap = "restrictedcapabilities" in cap.tag.lower()
+                cap_name = cap.attrib.get("Name", "")
+                if cap_name == "runFullTrust":
+                    errors.append(
+                        f"{manifest_path}: Xbox Install Blocker: <rescap:Capability Name=\"runFullTrust\"/> is Desktop Bridge only and is rejected by Xbox Dev Mode."
+                    )
+                if cap_name == "expandedResources":
+                    has_expanded_resources = True
                 if is_rescap:
                     seen_rescap = True
                 elif seen_rescap and local_tag(cap.tag) == "Capability":
                     errors.append(f"{manifest_path}: Gate C: <rescap:Capability> must appear AFTER standard/uap <Capability> elements.")
                     break
+    if not has_expanded_resources:
+        errors.append(
+            f"{manifest_path}: Xbox Memory Blocker: Missing <rescap:Capability Name=\"expandedResources\"/> (required to unlock 5,120 MiB in Xbox Game Mode)."
+        )
     return errors
 
 
