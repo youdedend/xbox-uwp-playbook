@@ -93,3 +93,35 @@ Sourced from Microsoft Learn (`How to suspend an app (DirectX and C++)`) and `mi
    - Enable Reveal Focus on Xbox: `this.FocusVisualKind = FocusVisualKind.Reveal;`.
    - Set `IsFocusEngagementEnabled="True"` on `Slider` and large `ListView`/`GridView` controls so D-pad navigation never traps the user.
    - Handle `SystemNavigationManager::BackRequested` for `B` button back navigation (never show redundant on-screen Back buttons when `B` handles back).
+
+### Verified C++/WinRT `Suspending` / `Resuming` Wiring (Exact Header & Signature)
+`SuspendingEventArgs` lives in **`winrt::Windows::ApplicationModel`** (NOT `...::Core`) and requires `#include <winrt/Windows.ApplicationModel.h>`. Both delegates take **two** parameters `(IInspectable const&, ...)`, and tokens should be revoked in `Uninitialize()`:
+```cpp
+#include <winrt/Windows.ApplicationModel.h>
+#include <winrt/Windows.ApplicationModel.Core.h>
+#include <winrt/Windows.Foundation.h>
+
+// Members on your IFrameworkView implementation:
+winrt::event_token m_suspendingToken{};
+winrt::event_token m_resumingToken{};
+
+// In Initialize(CoreApplicationView const&):
+m_suspendingToken = winrt::Windows::ApplicationModel::Core::CoreApplication::Suspending(
+    [this](winrt::Windows::Foundation::IInspectable const&,
+           winrt::Windows::ApplicationModel::SuspendingEventArgs const& args) {
+        auto deferral = args.SuspendingOperation().GetDeferral();
+        // 1) Pause game & zero rumble  2) Stop XAudio2  3) Flush atomic saves  4) Drain GPU / Trim()
+        deferral.Complete();
+    });
+
+m_resumingToken = winrt::Windows::ApplicationModel::Core::CoreApplication::Resuming(
+    [this](winrt::Windows::Foundation::IInspectable const&,
+           winrt::Windows::Foundation::IInspectable const&) {
+        // Restart XAudio2, re-query HDMI mode, reset frame dt timer, keep pause overlay open
+    });
+
+// In Uninitialize():
+winrt::Windows::ApplicationModel::Core::CoreApplication::Suspending(m_suspendingToken);
+winrt::Windows::ApplicationModel::Core::CoreApplication::Resuming(m_resumingToken);
+```
+

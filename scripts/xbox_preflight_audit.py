@@ -30,6 +30,14 @@ HLSL_FMA_RE = re.compile(r"\bfma\s*\(")
 MANIFEST_TOP_ORDER = ["Identity", "Properties", "Dependencies", "Resources", "Applications", "Capabilities"]
 
 
+BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+
+
+def strip_block_comments(text: str) -> str:
+    """Replace /* ... */ block comments with spaces while preserving newlines/line numbers."""
+    return BLOCK_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+
+
 def strip_line_comment(line: str) -> str:
     idx = line.find("//")
     return line[:idx] if idx != -1 else line
@@ -45,14 +53,16 @@ def audit_sources(root: Path) -> list[str]:
             if ext not in SOURCE_EXTS and ext not in HLSL_EXTS:
                 continue
             try:
-                text = fpath.read_text(encoding="utf-8", errors="ignore")
+                raw_text = fpath.read_text(encoding="utf-8", errors="ignore")
             except OSError:
                 continue
             rel = fpath.relative_to(root)
-            for lineno, raw in enumerate(text.splitlines(), 1):
-                code = strip_line_comment(raw)
+            raw_lines = raw_text.splitlines()
+            cleaned_lines = strip_block_comments(raw_text).splitlines()
+            for lineno, (raw, cleaned) in enumerate(zip(raw_lines, cleaned_lines), 1):
                 if "xbox-audit-ignore" in raw:
                     continue
+                code = strip_line_comment(cleaned)
                 if ext in SOURCE_EXTS:
                     for pat, msg in FORBIDDEN_CODE_PATTERNS:
                         if pat.search(code):

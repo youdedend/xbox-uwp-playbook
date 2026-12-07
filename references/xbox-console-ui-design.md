@@ -46,10 +46,10 @@ Every port should commit a short `DESIGN.md` (palette, font pairing, layout, sta
 
 | Game / Genre | Background / Surface | Primary Text / Muted | Signature Accent | Typography & Vibe |
 |---|---|---|---|---|
-| **Bloodborne** *(Victorian Gothic)* | `#0B0A0D` / `#16131A` | `#E8DFCE` / `#9E9386` | Blood Crimson `#A61C28` + Tarnished Brass `#B69156` | Classic serif display (Cinzel / Cormorant) + clean sans body; hairline metallic dividers, cathedral stillness. |
+| **Bloodborne** *(Victorian Gothic)* | `#0B0A0D` / `#16131A` | `#E8DFCE` / `#9E9386` | Blood Crimson `#D43A46` + Tarnished Brass `#B69156` | Classic serif display (Cinzel / Cormorant) + clean sans body; hairline metallic dividers, cathedral stillness. |
 | **Gravity Rush 2** *(Art-Nouveau / Cel)* | `#111428` / `#1B203D` | `#F5F2EB` / `#A7B0D0` | Sunlit Amber `#F2B63D` + Gravity Violet `#7C6CF6` | Bold geometric sans (Manrope / Space Grotesk); crisp high-contrast panels, warm daylight-sky accents. |
-| **P.T.** *(Analog Psychological Horror)* | `#050506` / `#101113` | `#DCE0DA` / `#7C827B` | Clinical Red `#8F1D1D` + Pale Tungsten `#C7C2B4` | Stark minimal sans/mono hybrid; extreme negative space, zero decorative borders, unsettling restraint. |
-| **Demon's Souls** *(Boletarian Fog & Iron)* | `#101318` / `#1A2028` | `#EAE6DC` / `#8C97A4` | Soul-Mist Blue `#7DA9CF` + Forged Iron `#5A6573` | Solemn serif display + crisp sans body; cool mist gradients, stone-carved hierarchy. |
+| **P.T.** *(Analog Psychological Horror)* | `#050506` / `#101113` | `#DCE0DA` / `#7C827B` | Clinical Red `#C93B3B` + Pale Tungsten `#C7C2B4` | Stark minimal sans/mono hybrid; extreme negative space, zero decorative borders, unsettling restraint. |
+| **Demon's Souls** *(Boletarian Fog & Iron)* | `#101318` / `#1A2028` | `#EAE6DC` / `#8C97A4` | Soul-Mist Blue `#7DA9CF` + Forged Iron `#748294` | Solemn serif display + crisp sans body; cool mist gradients, stone-carved hierarchy. |
 | **Dynamic Adaptation (Any New Game)** | Sample dominant dark tone from game's `pic1.png` / key art (clamped to L ≤ 12% for TV contrast) | Warm or cool off-white tinted to match backdrop hue | Sample vibrant accent from game's logo/key art (verified ≥ 3:1 contrast) | Pick display font matching the game's era/genre (serif for fantasy/gothic, geometric sans for sci-fi/action, condensed for arcade/racing). |
 
 ---

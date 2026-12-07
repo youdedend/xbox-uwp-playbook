@@ -31,6 +31,13 @@ struct RenderPresetConfig {
     bool     lighterTextures = false; // Recommended on Series S for heavy PS4 titles under 5,120 MiB
 };
 
+// Official Xbox Series X|S device IDs (defined explicitly as uint32_t so this header
+// compiles cleanly even on Windows SDK headers that omit Series S/X enum values).
+inline constexpr uint32_t kDeviceIdXboxSeriesS       = 0x1D27FABB; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S
+inline constexpr uint32_t kDeviceIdXboxSeriesSDevkit = 0x5AD61B3B; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S_DEVKIT
+inline constexpr uint32_t kDeviceIdXboxSeriesX       = 0x2F7A32BD; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_X
+inline constexpr uint32_t kDeviceIdXboxSeriesXDevkit = 0xDE8A5661; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_X_DEVKIT
+
 inline ConsoleTier DetectConsoleTier() noexcept {
 #if defined(_WIN32)
     GAMING_DEVICE_MODEL_INFORMATION info{};
@@ -38,12 +45,12 @@ inline ConsoleTier DetectConsoleTier() noexcept {
         info.vendorId != GAMING_DEVICE_VENDOR_ID_MICROSOFT) {
         return ConsoleTier::DesktopOrUnknown;
     }
-    switch (info.deviceId) {
-    case GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S:
-    case GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S_DEVKIT:
+    switch (static_cast<uint32_t>(info.deviceId)) {
+    case kDeviceIdXboxSeriesS:
+    case kDeviceIdXboxSeriesSDevkit:
         return ConsoleTier::SeriesS;
-    case GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_X:
-    case GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_X_DEVKIT:
+    case kDeviceIdXboxSeriesX:
+    case kDeviceIdXboxSeriesXDevkit:
         return ConsoleTier::SeriesX;
     default:
         return ConsoleTier::XboxOne;
