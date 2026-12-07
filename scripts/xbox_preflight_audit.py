@@ -163,22 +163,24 @@ def compute_scorecard(root: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Xbox Series X|S Dev Mode UWP Pre-Flight Audit & Scorecard")
+    parser.add_argument("root_pos", nargs="?", type=Path, help="Optional positional repository root to scan (alternative to --root)")
     parser.add_argument("--root", type=Path, help="Repository root to scan for forbidden UWP/D3D12/HLSL patterns")
     parser.add_argument("--manifest", type=Path, help="Path to Package.appxmanifest / AppxManifest.xml to validate")
     parser.add_argument("--dumpbin", type=Path, help="Path to dumpbin /DEPENDENTS /IMPORTS output file")
-    parser.add_argument("--scorecard", action="store_true", help="Print 0-100%% Xbox Port Readiness Scorecard for --root")
+    parser.add_argument("--scorecard", action="store_true", help="Print 0-100%% Xbox Port Readiness Scorecard for root")
     args = parser.parse_args()
 
+    scan_root = args.root or args.root_pos
     all_errors: list[str] = []
-    if args.root:
-        all_errors.extend(audit_sources(args.root))
+    if scan_root:
+        all_errors.extend(audit_sources(scan_root))
     if args.manifest:
         all_errors.extend(audit_manifest(args.manifest))
     if args.dumpbin:
         all_errors.extend(audit_dumpbin(args.dumpbin))
 
-    if args.scorecard and args.root:
-        compute_scorecard(args.root)
+    if args.scorecard and scan_root:
+        compute_scorecard(scan_root)
 
     if all_errors:
         print(f"XBOX PRE-FLIGHT AUDIT FAILED ({len(all_errors)} issue(s)):", file=sys.stderr)
