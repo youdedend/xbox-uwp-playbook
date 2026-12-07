@@ -88,5 +88,17 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
     - **Critical MSVC/clang-cl trap:** Pass **`/Z7`** (embedded debug info), NEVER `/Zi`, or `sccache` silently misses every single translation unit!
     - Keep Whole-Program LTO (`/GL` / `-flto` / ThinLTO) **OFF** on `arena/*` / dev test branches (enable LTO only on tagged final releases) — saves 3–8 minutes per link.
     - Gate non-Xbox desktop jobs (e.g., `win64-d3d12`) to `main`/tags or path filters so Xbox UWP iteration pushes don't waste runner time rebuilding desktop binaries.
+24. **Where `vcruntime140_app.dll` / `msvcp140_app.dll` Actually Live on `windows-latest` (`DemonSoulsXbox` `47753885005` / `47754062330`):**
+    - On newer `windows-latest` runners (VS 18 / 2025), `VC\Redist\MSVC` has **no** `*_app.dll` files and the SDK often lacks `Microsoft.VCLibs.x64.14.00.appx`.
+    - Fall back to copying `vcruntime140_app.dll`, `vcruntime140_1_app.dll`, and `msvcp140_app.dll` directly from the installed Store VCLibs package: `C:\Program Files\WindowsApps\Microsoft.VCLibs.140.00_*_x64__8wekyb3d8bbwe\`.
+25. **Missing Symbols When Dropping `kernel32.lib` for `WindowsApp.lib` (`DemonSoulsXbox` `47754268842`):**
+    - Passing `/NODEFAULTLIB:kernel32.lib` + `WindowsApp.lib` (required to eliminate desktop `KERNEL32.dll` imports) drops desktop-only symbols like `ConvertThreadToFiber` and `GetActiveProcessorGroupCount`.
+    - Guard `GetActiveProcessorGroupCount()` to return `1` on Xbox UWP (single processor group) and fail-close/stub `ConvertThreadToFiber` on UWP.
+26. **Empty Separate PDB Symbols Artifact in `Release` Builds (`P.T.Xbox` `47759571531`):**
+    - Plain `CMAKE_BUILD_TYPE=Release` emits **no `.pdb` files** on MSVC/clang-cl, causing separate `symbols` artifact uploads to be empty!
+    - Always pass `/Z7` (or `/Zi`) + linker `/DEBUG` (keeps full Release optimization while generating `.pdb`s for crash symbolication and working with `sccache`).
+27. **Never Hardcode Guessed VCLibs `.appx` Filenames in Bundle Allowlists (`GR2TOXBOX` `47754106560`):**
+    - Match bundled dependency packages by pattern (`Microsoft.VCLibs*.appx`) rather than hardcoding `Microsoft.VCLibs.140.00.UWPDesktop.appx` vs `Microsoft.VCLibs.x64.14.00.appx`.
+
 
 
