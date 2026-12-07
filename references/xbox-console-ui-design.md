@@ -76,9 +76,9 @@ Never ship 100-byte placeholder PNGs, generic emulator icons, or stretched 16:9 
 | `Wide310x150Logo` | `2.07:1` | **`620×300`** (`scale-200`, or `1240×600`) | Wide landscape key art + clean title wordmark |
 | `Square310x310Logo` | `1:1` | **`620×620`** (`scale-200`) | Large Xbox tile — crisp high-res square key art |
 | `StoreLogo` | `1:1` | `100×100` (`scale-200`) | Clean icon/logo mark |
-| `SplashScreen` | `2.07:1` | **`1240×600`** (`scale-200`, or `1920×1080`) | Atmospheric game backdrop + centered title (matches `ThemeTokens.bg`) |
+| `SplashScreen` | `2.07:1` | **`1240×600`** (`scale-200`, or `2480×1200` `scale-400`) | **Transparent PNG** with centered game logo/wordmark ONLY (no hard rectangular box!) over `<uap:SplashScreen BackgroundColor="..."/>` matched to `ThemeTokens.bg` |
 
 - **Never stretch across aspect ratios:** Always resize using **center-crop (`cover`) + Lanczos resampling** (never naive `resize(w, h)` that distorts faces/logos).
 - **Use game-specific art only:** Either use user-supplied high-res artwork for the specific game (or clean custom-rendered game-themed key art matching `DESIGN.md` if no art is bundled) — never unrelated stock icons or tiny solid-color squares.
-- **Keep `AppxManifest.xml` `BackgroundColor` matched** to `ThemeTokens.bg` so there is zero harsh flash between Xbox Dashboard → Splash Screen → Frame 1.
+- **Zero ugly boxed splash screen / zero black flash:** Xbox UWP **always** centers `SplashScreen.png` inside the TV over `<uap:SplashScreen BackgroundColor="..."/>` (it does NOT stretch it full-screen). Putting a rectangular photo in `SplashScreen.png` creates an ugly floating box. Instead, use a **transparent PNG** with only the crisp game logo/emblem, set `BackgroundColor` to `ThemeTokens.bg`, and present Frame 1 immediately with that exact same `ThemeTokens.bg` clear color so Dashboard → Splash → Launcher transitions seamlessly with zero black screen.
 
