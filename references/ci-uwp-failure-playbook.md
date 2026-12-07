@@ -8,9 +8,9 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
 
 1. **Stage manifest as `AppxManifest.xml` (NEVER `Package.appxmanifest`):**
    - `makeappx pack /d <stage> /p out.msix` requires the file inside `<stage>` to be named **`AppxManifest.xml`**. Keeping the source file as `Package.appxmanifest` is fine, but copy it to `<stage>\AppxManifest.xml`.
-2. **Strict `AppxManifest.xml` XML element ordering:**
+2. **Strict `AppxManifest.xml` XML element ordering & capability namespaces:**
    - Top-level order: `<Identity>`, `<Properties>`, `<Dependencies>`, `<Resources>`, `<Applications>`, `<Capabilities>`.
-   - Inside `<Capabilities>`: `<Capability>` first, then `<uap:Capability>`, then `<rescap:Capability>` last. Wrong order fails `makeappx` schema validation.
+   - Inside `<Capabilities>`: foundation `<Capability>` first (`internetClient`, `privateNetworkClientServer`, `codeGeneration`), then `<uap:Capability>` (`removableStorage`), then `<rescap:Capability>` last (`broadFileSystemAccess`, `expandedResources`). `makeappx` rejects `privateNetworkClientServer` if placed under `uap:Capability`!
 3. **Explicitly select `\x64\` SDK tools (NEVER blind `-Recurse`):**
    - `Get-ChildItem "$sdkRoot\bin" -Recurse -Filter makeappx.exe` frequently picks `arm64` or `x86` binaries!
    - Always resolve `"$sdkRoot\bin\$sdkVersion\x64\makeappx.exe"` and `"...\x64\signtool.exe"`.
