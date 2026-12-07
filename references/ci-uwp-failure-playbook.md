@@ -76,8 +76,9 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
 19. **Runner & Visual Studio Version Drift (`Cosmo/KytyPS5` `3c62269`, `XboxEmulationHub/xbsx2-windows-dependencies` `6a4efb8`):**
     - Never hardcode `C:\Program Files\Microsoft Visual Studio\2022\Enterprise` — GitHub runners migrate (`windows-2022` → `windows-2025-vs2026`).
     - Always locate Visual Studio, `vcvars64.bat`, `msbuild.exe`, and `dumpbin.exe` dynamically via `vswhere.exe -latest -property installationPath`.
-20. **MSIX Package Bloat & Duplicate Files (`Cosmo/KytyPS5` `893b035`):**
-    - Strip duplicate/unneeded `.pdb`s, static `.lib`s, headers, and host test binaries from the MSIX staging folder before `makeappx pack` (upload `.pdb`s as a separate CI artifact instead) so packages stay small and fast to sideload over Device Portal.
+20. **Minimal MSIX & Release ZIP Packaging (`Cosmo/KytyPS5` `893b035` + Zero-PC Phone Rule):**
+    - Strip duplicate/unneeded `.pdb`s, static `.lib`s, headers, and host test binaries from the MSIX staging folder before `makeappx pack` so packages stay small and fast to sideload over Device Portal.
+    - **Release `.zip` rule:** Every user-facing release `.zip` MUST contain **ONLY**: (1) the signed `.msix`/`.appx` installer, (2) required `Dependencies/*.appx` (e.g., VCLibs, if any), and (3) the matching `.cer` certificate (only when needed for first-time trust). Upload `.pdb` symbols, build logs, and test reports as **separate** CI artifacts — NEVER bloat the release `.zip` with them.
 21. **Mesa Dozen (`vulkan_dzn.dll`) Delay-Load Shim for UWP (`Cosmo/gow3_xbox` `.github/workflows/xbox.yml`):**
     - When building Mesa Dozen for UWP with MSVC, pass `['/DELAYLOAD:user32.dll', '/DELAYLOAD:gdi32.dll', '/DELAYLOAD:shell32.dll', '/DELAYLOAD:version.dll', 'delayimp.lib']` so AppContainer static import audits (`dumpbin /DEPENDENTS`) pass cleanly.
 22. **Pre-Built Heavy Dependencies via Cache / Dedicated Deps Releases (`Cosmo/KytyPS5` `65dcdc1`, `XboxEmulationHub/XBSX2` `487e047`):**

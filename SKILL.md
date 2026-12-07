@@ -36,7 +36,7 @@ Use bundled `references/*.md` via `get_skill_resources` when you need deep citat
 1. Stage manifest strictly as **`AppxManifest.xml`** (strict XML order: `Identity`→`Properties`→`Dependencies`→`Resources`→`Applications`→`Capabilities`, `<rescap:Capability>` last).
 2. Explicitly select **`...\x64\{makeappx,signtool}.exe`** (never blind `-Recurse`), find VS/`dumpbin` via `vswhere`, never pass `signtool /td` without `/tr`, and never let PowerShell pipes swallow `$LASTEXITCODE`.
 3. Compile `/ZW` files as **C++17** (never C++20), define **`NOMINMAX`** + **`_CRT_SECURE_NO_WARNINGS`**, build Lua 5.1 with **`-DLUA_ANSI`**, guard ImGui `ShowWindow` + SDL3 HIDAPI `LoadLibraryA`, and use HLSL **`mad()`** (not `fma()`).
-4. Pin standard actions (`@v4`), never spawn detached build shells in CI, strip duplicate PDBs/`.lib`s before `makeappx`, `sleep` between release delete/create, and run Ninja with **`-k 0`** + local precheck BEFORE pushing.
+4. Pin standard actions (`@v4`), never spawn detached build shells in CI, strip duplicate PDBs/`.lib`s before `makeappx`, keep every release `.zip` strictly minimal (**ONLY** `.msix`/`.appx` + required `Dependencies` + `.cer` when needed; keep logs/PDBs in separate artifacts), `sleep` between release delete/create, and run Ninja with **`-k 0`** + local precheck BEFORE pushing.
 
 ---
 
