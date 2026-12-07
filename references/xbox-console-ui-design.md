@@ -61,3 +61,24 @@ Every port should commit a short `DESIGN.md` (palette, font pairing, layout, sta
 3. **Load bundled OFL fonts** (`Manrope` / `Cinzel` / `Inter` / etc.) cleanly into the ImGui/WinUI atlas at real 10-foot sizes (scaled by `display_height / 1080.0f`).
 4. **Render full-bleed atmospheric backdrop** (user's `pic1.png` with dark scrim gradient if found, otherwise a subtle themed atmospheric gradient — NEVER a flat black void or gray box).
 5. **Audit against the Craft Floor** before shipping: 4.5:1 text contrast, 5% TV safe area, 100% controller navigation, single bottom Xbox hint bar, tabular numbers on all telemetry, zero default ImGui chrome.
+
+---
+
+## 6. Crisp High-DPI Xbox Dashboard Tiles & Splash Art (Zero Stretching / Zero Placeholders)
+
+Never ship 100-byte placeholder PNGs, generic emulator icons, or stretched 16:9 images squashed into 1:1 tiles on the Xbox Home Dashboard. Every port MUST include sharp, game-specific artwork properly cropped to each tile's exact aspect ratio:
+
+| Manifest Asset | Aspect Ratio | Crisp Target Size (`scale-200` / HD) | Composition Rule |
+|---|---|---|---|
+| `Square44x44Logo` | `1:1` | `88×88` (or `176×176` `scale-400`) | Clean monogram / crest centered with 15% padding |
+| `Square71x71Logo` | `1:1` | `142×142` | Same crisp square key-art crop |
+| `Square150x150Logo` | `1:1` | **`300×300`** (`scale-200`, or `600×600` `scale-400`) | Primary Xbox Dashboard tile — **center-crop (`cover`), NEVER stretch!** |
+| `Wide310x150Logo` | `2.07:1` | **`620×300`** (`scale-200`, or `1240×600`) | Wide landscape key art + clean title wordmark |
+| `Square310x310Logo` | `1:1` | **`620×620`** (`scale-200`) | Large Xbox tile — crisp high-res square key art |
+| `StoreLogo` | `1:1` | `100×100` (`scale-200`) | Clean icon/logo mark |
+| `SplashScreen` | `2.07:1` | **`1240×600`** (`scale-200`, or `1920×1080`) | Atmospheric game backdrop + centered title (matches `ThemeTokens.bg`) |
+
+- **Never stretch across aspect ratios:** Always resize using **center-crop (`cover`) + Lanczos resampling** (never naive `resize(w, h)` that distorts faces/logos).
+- **Use game-specific art only:** Either use user-supplied high-res artwork for the specific game (or clean custom-rendered game-themed key art matching `DESIGN.md` if no art is bundled) — never unrelated stock icons or tiny solid-color squares.
+- **Keep `AppxManifest.xml` `BackgroundColor` matched** to `ThemeTokens.bg` so there is zero harsh flash between Xbox Dashboard → Splash Screen → Frame 1.
+

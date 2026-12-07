@@ -160,6 +160,7 @@ Full design system & per-game tokens: `references/xbox-console-ui-design.md`.
 - **Commit to the game's visual world from Build #1** (write `DESIGN.md` + centralized `ThemeTokens` struct; zero default gray ImGui chrome, zero nested cards, zero emoji icons, zero kicker clutter).
 - **Official Microsoft XAG 101/102 + TV-Safe specs:** 5% overscan margins (`96×54 px` @ 1080p), console body text **≥ 26 px @ 1080p / ≥ 52 px @ 4K** (scalable to 200%), hero 48–64 px, contrast **≥ 4.5:1** (`≥ 3:1` large/inactive, `≥ 7:1` high-contrast), tabular digits on all FPS/RAM/shader telemetry, single bottom Xbox button-hint bar, 100% controller navigation (≤ 6 clicks edge-to-edge), smooth ~150 ms ease-out focus transitions.
 - **Experience vs. Operate:** Full-bleed atmospheric backdrop (user's `pic1.png` + dark scrim or game-palette gradient) on launcher Home; clean high-contrast side drawer over dimmed gameplay for in-game Settings/Quick Menu.
+- **Crisp Xbox Dashboard Tiles & Splash Art:** Ship high-DPI game-specific PNG assets (`300×300` / `620×300` / `620×620` / `1240×600` splash, center-cropped with Lanczos — **NEVER** stretched, blurry, tiny placeholders, or unrelated icons) with `AppxManifest.xml` `BackgroundColor` matched to `ThemeTokens.bg`.
 
 ---
 
