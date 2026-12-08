@@ -94,6 +94,12 @@
 48. **`GetModuleHandle` is forbidden in UWP — walk `PEB->Ldr->InMemoryOrderModuleList` (`rpcs3-xbox` `uwp_lazyresolve.c`):** For optional runtime lookups of already-loaded DLLs (with `kernelbase.dll` fallback), walking the PEB loader list avoids forbidden desktop imports.
 49. **Zero-PC On-Console GitHub Updater + Phone QR LAN Handoff (`Tiramisu`):** Apps can check GitHub Releases directly on Xbox, download the new `.msix` + `.cer` to `LocalState\update\`, and display a QR code to `http://<xbox-ip>:<port>/update` so phone-only users grab and sideload via Device Portal in seconds.
 50. **sRGB RTV View on `R8G8B8A8_UNORM` `CoreWindow` Backbuffers + `ResizeTarget(0, 0)` Guard (`Tiramisu`):** Flip-model `CoreWindow` swapchains require `UNORM` buffer format, so create a `DXGI_FORMAT_R8G8B8A8_UNORM_SRGB` RTV view when blitting linear-to-sRGB to prevent washed-out gamma; also ignore `ResizeTarget(0, 0)` so zero-sized calls never collapse the viewport.
+51. **Mesa 26.2.5 Dozen (`vulkan_dzn.dll`) Xbox GPU Patch Checklist (`nirally/Vitox`):** Porting Vulkan engines via Mesa Dozen onto `SraKmd_arden` requires explicit handling for four Xbox GPU quirks: 16-bit shader precision, aligned vertex inputs (repack unaligned vertex streams before D3D12 IA), depth-surface handling, and PSO compatibility.
+52. **Offline Stateful D3D12 COM Mock + Automated Log-Signature Triage (`xanstomper/Tiramisu`):** Running a lightweight stateful COM mock on Linux catches D3D12 recording/state bugs in seconds without console access, and matching known crash/stall signatures automatically speeds up phone-to-Xbox log triage.
+53. **Edge-Triggered Controller Debounce on Screen Transitions (`skitzellez/xemu-uwp` `ea117ae`):** Pressing `A` to open a dialog/browser will immediately confirm/close the newly opened screen on Frame 1 unless UI navigation uses strict rising-edge detection (`now && !prev`) and clears latched buttons on every screen transition.
+54. **Non-Overlapping HUD Zones (`nirally/Vitox`):** Pin save/trophy/status notifications to top-left while keeping FPS/RAM/CPU telemetry in top-right so notifications never cover performance stats.
+55. **Explicit HLE Import / NID Gating (`nirally/Vitox`):** Never silently ignore unimplemented guest console imports (PS3/PS4/Vita NIDs) — route through an explicit dispatch table that logs the exact missing symbol and fails cleanly instead of causing silent downstream memory corruption.
+
 
 
 
