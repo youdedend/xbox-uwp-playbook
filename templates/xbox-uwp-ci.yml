@@ -5,7 +5,11 @@
 # - Persistent Dev Mode signing (.pfx from secret or committed xbox/dev-signing.pfx, NEVER random per run)
 # - Ninja -k 0 so every compile error surfaces in a single run
 # - Automated xbox_preflight_audit.py gate
+# - Minimal install ZIP (signed .msix + Dependencies + .cer ONLY) published as a rolling GitHub Pre-release
 name: Xbox UWP (x64 MSIX)
+
+permissions:
+  contents: write
 
 on:
   push:
@@ -19,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run Xbox UWP Pre-Flight Audit
-        run: python3 scripts/xbox_preflight_audit.py --root . --manifest xbox/Package.appxmanifest
+        run: python3 scripts/xbox_preflight_audit.py --root . --manifest xbox/Package.appxmanifest --scorecard
 
   build-uwp-msix:
     name: Build, Audit & Package Xbox UWP MSIX
@@ -39,20 +43,23 @@ jobs:
           $sdkRoot = "${env:ProgramFiles(x86)}\Windows Kits\10"
           $sdkVer = (Get-ChildItem "$sdkRoot\bin" -Directory | Where-Object { Test-Path "$($_.FullName)\x64\makeappx.exe" } | Sort-Object Name | Select-Object -Last 1).Name
           if (-not $sdkVer) { throw "Windows SDK x64 makeappx.exe not found" }
+          "VS_PATH=$vs" >> $env:GITHUB_ENV
           "SDK_VERSION=$sdkVer" >> $env:GITHUB_ENV
           "MAKEAPPX=$sdkRoot\bin\$sdkVer\x64\makeappx.exe" >> $env:GITHUB_ENV
           "SIGNTOOL=$sdkRoot\bin\$sdkVer\x64\signtool.exe" >> $env:GITHUB_ENV
           "DUMPBIN=$($dumpbin.FullName)" >> $env:GITHUB_ENV
           Write-Host "SDK=$sdkVer  DUMPBIN=$($dumpbin.FullName)"
 
-      - name: Configure & Build UWP (Ninja -k 0)
+      - name: Configure & Build UWP (Ninja -k 0 with /Z7 + /DEBUG PDBs)
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
           cmake -S . -B build-uwp -G Ninja ^
             -DCMAKE_SYSTEM_NAME=WindowsStore ^
             -DCMAKE_SYSTEM_VERSION=%SDK_VERSION% ^
-            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DCMAKE_CXX_FLAGS_RELEASE="/O2 /Ob2 /DNDEBUG /Z7" ^
+            -DCMAKE_EXE_LINKER_FLAGS_RELEASE="/DEBUG /OPT:REF /OPT:ICF"
           cmake --build build-uwp -- -k 0
 
       - name: Audit Packaged PE Imports (VCRUNTIME140_APP, zero forbidden desktop imports)
@@ -68,12 +75,13 @@ jobs:
         run: |
           $stage = "$PWD\build-uwp\stage"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          # Copy built exe, packaged DLLs, shaders, and Assets into $stage here...
+          # Copy built exe, packaged DLLs, shaders, and Assets (including scale-200 PNGs) into $stage here...
           # CRITICAL: makeappx requires the staged manifest to be named AppxManifest.xml!
           [xml]$xml = Get-Content "xbox\Package.appxmanifest"
           $ver = "0.1.${{ github.run_number }}.0"
           $xml.Package.Identity.Version = $ver
           $xml.Save("$stage\AppxManifest.xml")
+          "APP_VERSION=$ver" >> $env:GITHUB_ENV
 
           $log = "$PWD\build-uwp\makeappx.log"
           $proc = Start-Process -FilePath $env:MAKEAPPX -ArgumentList @("pack", "/o", "/d", $stage, "/p", "$PWD\build-uwp\App_$ver.msix") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
@@ -109,10 +117,52 @@ jobs:
             throw "signtool failed with exit code $($proc.ExitCode)"
           }
 
-      - name: Upload Signed MSIX + Certificate
+      - name: Assemble Minimal Xbox Install ZIP (MSIX + VCLibs Dependency + .cer ONLY)
+        shell: pwsh
+        run: |
+          $pkgDir = "$PWD\build-uwp\release-pkg"
+          $depDir = "$pkgDir\Dependencies"
+          New-Item -ItemType Directory -Force -Path $depDir | Out-Null
+          Copy-Item build-uwp\*.msix $pkgDir\
+          Copy-Item build-uwp\dev-signing.cer $pkgDir\
+
+          # Glob-match Retail VCLibs x64 (CI Lesson #32: handles both Retail & UWPDesktop filenames)
+          $vclibs = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs" -Recurse -Filter "Microsoft.VCLibs.x64.*.appx" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'Retail\\x64' -and $_.Name -notmatch 'Debug' } |
+            Sort-Object FullName | Select-Object -Last 1
+          if ($vclibs) {
+            Copy-Item $vclibs.FullName $depDir\
+            Write-Host "Bundled VCLibs dependency: $($vclibs.Name)"
+          }
+
+          $shortSha = "${{ github.sha }}".Substring(0, 7)
+          $zipName = "Xbox-UWP-${env:APP_VERSION}-${shortSha}.zip"
+          Compress-Archive -Path "$pkgDir\*" -DestinationPath "$PWD\build-uwp\$zipName" -Force
+          "RELEASE_ZIP=$PWD\build-uwp\$zipName" >> $env:GITHUB_ENV
+          "SHORT_SHA=$shortSha" >> $env:GITHUB_ENV
+
+      - name: Upload Minimal Install ZIP Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Xbox-UWP-MSIX
-          path: |
-            build-uwp/*.msix
-            build-uwp/*.cer
+          name: Xbox-UWP-Install-ZIP
+          path: ${{ env.RELEASE_ZIP }}
+
+      - name: Upload Separate PDB Debug Symbols Artifact (Never inside Install ZIP)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Xbox-UWP-Symbols
+          path: build-uwp/**/*.pdb
+          if-no-files-found: ignore
+
+      - name: Publish Rolling GitHub Pre-release (Zero-PC Phone Download)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")
+          $tag = "Xbox-Pre-release-$date-${env:SHORT_SHA}"
+          $notes = "Automated Xbox Series X|S Dev Mode UWP Pre-release (v${env:APP_VERSION}, commit ${env:SHORT_SHA}).`n`nContains minimal install ZIP (signed .msix + VCLibs dependency + .cer)."
+          gh release create $tag "$env:RELEASE_ZIP" --prerelease --title "Xbox UWP Pre-release ($date · ${env:SHORT_SHA})" --notes $notes --target "${{ github.sha }}"
+
