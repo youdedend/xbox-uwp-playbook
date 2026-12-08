@@ -55,7 +55,7 @@ public:
         m_file = CreateFile2FromAppW(
             path.c_str(),
             FILE_APPEND_DATA | FILE_GENERIC_WRITE,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             OPEN_ALWAYS,
             &params);
         if (m_file != INVALID_HANDLE_VALUE) {

@@ -33,9 +33,10 @@ struct RenderPresetConfig {
 
 // Official Xbox Series X|S device IDs (defined explicitly as uint32_t so this header
 // compiles cleanly even on Windows SDK headers that omit Series S/X enum values).
-inline constexpr uint32_t kDeviceIdXboxSeriesS       = 0x1D27FABB; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S
+inline constexpr uint32_t kDeviceIdXboxSeriesS       = 0x1D27FABB; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S (verified on hardware)
 inline constexpr uint32_t kDeviceIdXboxSeriesSDevkit = 0x5AD61B3B; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S_DEVKIT
-inline constexpr uint32_t kDeviceIdXboxSeriesX       = 0x2F7A32BD; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_X
+inline constexpr uint32_t kDeviceIdXboxSeriesX       = 0x2F7A3DFF; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_X (official GDK/SDK ID)
+inline constexpr uint32_t kDeviceIdXboxSeriesXAlt    = 0x2F7A32BD; // Legacy alternate Series X ID
 inline constexpr uint32_t kDeviceIdXboxSeriesXDevkit = 0xDE8A5661; // GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_X_DEVKIT
 
 inline ConsoleTier DetectConsoleTier() noexcept {
@@ -50,6 +51,7 @@ inline ConsoleTier DetectConsoleTier() noexcept {
     case kDeviceIdXboxSeriesSDevkit:
         return ConsoleTier::SeriesS;
     case kDeviceIdXboxSeriesX:
+    case kDeviceIdXboxSeriesXAlt:
     case kDeviceIdXboxSeriesXDevkit:
         return ConsoleTier::SeriesX;
     default:

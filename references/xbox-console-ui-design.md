@@ -82,3 +82,24 @@ Never ship 100-byte placeholder PNGs, generic emulator icons, or stretched 16:9 
 - **Use game-specific art only:** Either use user-supplied high-res artwork for the specific game (or clean custom-rendered game-themed key art matching `DESIGN.md` if no art is bundled) — never unrelated stock icons or tiny solid-color squares.
 - **Zero ugly boxed splash screen / zero black flash:** Xbox UWP **always** centers `SplashScreen.png` inside the TV over `<uap:SplashScreen BackgroundColor="..."/>` (it does NOT stretch it full-screen). Putting a rectangular photo in `SplashScreen.png` creates an ugly floating box. Instead, use a **transparent PNG** with only the crisp game logo/emblem, set `BackgroundColor` to `ThemeTokens.bg`, and present Frame 1 immediately with that exact same `ThemeTokens.bg` clear color so Dashboard → Splash → Launcher transitions seamlessly with zero black screen.
 
+---
+
+## 7. Field-Proven AAA Console UI Polish & Universal Built-In USB Browser
+
+1. **Real CC0 Xbox Series X|S Button Icon PNG Sprites (NEVER hand-drawn text circles!):**
+   - Bundle high-resolution **Kenney Input Prompts — Xbox Series (`Double` @2x, `128×128`)** CC0 PNGs (`A`, `B`, `X`, `Y`, `LB`, `RB`, `D-Pad`, `View`, `Menu`, `LS`, `RS` — reachable via GitHub mirror `shorepine/kenney` under `Input Prompts/Xbox Series/Double/` with `LICENSE.txt`) into `Assets/icons/`.
+   - Give wide word/pill icons (`Menu`, `View`, `LB`, `RB`) **`~1.45×` width** so they are never squished into circles.
+   - Always use **`LS / RS`** (NEVER PlayStation `L3 / R3`), default controller button prompts to **`Xbox`**, and render **EXACTLY ONE** unified bottom hint bar (never duplicate hints inside a card + bottom bar).
+2. **Authentic Game-Matched OFL Typography & Generous Padding:**
+   - Never use generic/Linux-looking DejaVu Sans or raw monospace for UI prose. Pair a game-appropriate OFL display font (e.g., **Cinzel** / **Cormorant Garamond** for dark-fantasy titles like Demon's Souls & Bloodborne, or clean editorial sans/serif) with **Source Sans 3** / **Inter** / **Segoe UI** for body/options, reserving monospace strictly for log viewers and file paths.
+   - Enforce generous inner padding (`>= 24–28px` on cards, `>= 20–24px` inside buttons/rows/code boxes, and `>= 15px` gap between slider thumbs at `100%` and right-aligned `%` labels).
+   - Never leak internal C++ struct/variable names into user-facing strings.
+3. **Universal Built-In 10-Foot USB / Storage Folder Browser (No `FolderPicker`, No Mandatory Folder Names):**
+   - Enumerate `E:\`, `D:\`, and `LocalState` directly via `FindFirstFileExFromAppW` with live game-validation badges and free-space readouts. Accept **ANY** user-selected folder, persist it atomically in `LocalState`, and keep auto-discovery as a fallback only.
+4. **Safe Mode Auto-Unlatch:**
+   - Console users quit via Xbox Guide / PLM rather than desktop Exit. Automatically clear the crash-loop / Safe Mode marker after **30–60 seconds of healthy presented gameplay** so one past crash never latches Safe Mode permanently.
+5. **Painter's Order & Real Host-Rendered 1080p Preview Gates:**
+   - Always draw key-art backdrops (`pic1.png` / `pic0.png` / official wallpaper) **FIRST** under a dark contrast scrim — never paint an opaque gradient over them.
+   - Render real 1920×1080 preview screenshots (Gate 1 tiles/splash + Gate 2 every UI screen) and visually verify them before shipping.
+
+

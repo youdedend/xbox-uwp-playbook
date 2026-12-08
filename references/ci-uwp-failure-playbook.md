@@ -99,6 +99,13 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
     - Always pass `/Z7` (or `/Zi`) + linker `/DEBUG` (keeps full Release optimization while generating `.pdb`s for crash symbolication and working with `sccache`).
 27. **Never Hardcode Guessed VCLibs `.appx` Filenames in Bundle Allowlists (`GR2TOXBOX` `47754106560`):**
     - Match bundled dependency packages by pattern (`Microsoft.VCLibs*.appx`) rather than hardcoding `Microsoft.VCLibs.140.00.UWPDesktop.appx` vs `Microsoft.VCLibs.x64.14.00.appx`.
+28. **C++/WinRT `error: function 'begin' with deduced return type cannot be used before it is defined` (`DemonSoulsXbox` `47903593737`):**
+    - Range-for iterating WinRT `IVectorView` collections (such as `Gamepad::Gamepads()`) requires `#include <winrt/Windows.Foundation.Collections.h>` explicitly.
+29. **Win32 `winnt.h` Memory Macro Collisions Hidden by Linux CI Stubs (`GR2TOXBOX` `548a09d`):**
+    - `FillMemory`, `ZeroMemory`, `CopyMemory`, and `MoveMemory` are 3-arg preprocessor macros in `<winnt.h>` and collide with C++ method names on MSVC while compiling cleanly on Linux. Declare all four macros in Linux UWP stub headers (`windows.h`) so host prechecks catch collisions before a 30-minute Windows CI run.
+30. **UWP `ALLOW_TEARING` Provenance Audit (`P.T.Xbox` `5cc5a49`):**
+    - Gate `TearingSupported()` to return `false` under UWP so NO presenter (`dxgi_presenter`, `fsr_fg`, `xefg`, `sl_dlssg`) can accidentally pass `DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING` or `DXGI_PRESENT_ALLOW_TEARING` to a `CoreWindow` swapchain.
+
 
 
 
