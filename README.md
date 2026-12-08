@@ -10,8 +10,8 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 
 | File | Purpose |
 |---|---|
-| [`SKILL.md`](SKILL.md) | Full AI agent skill (`xbox-uwp-lab`) — **Section 0: Zero-Crash v1 & First-Launch Pre-Flight Gate**, 5-step port recipe, hard platform limits, and **55 verified live Xbox hardware landmines & superpowers**. |
-| [`docs/XBOX_LANDMINES.md`](docs/XBOX_LANDMINES.md) | Standalone drop-in checklist (Gates A/B/C + 55 Hardware Rules) you can copy straight into any Xbox UWP repo's `docs/` and link from `AGENTS.md` / `CLAUDE.md`. |
+| [`SKILL.md`](SKILL.md) | Full AI agent skill (`xbox-uwp-lab`) — **Section 0: Zero-Crash v1 & First-Launch Pre-Flight Gate**, 5-step port recipe, hard platform limits, and **61 verified live Xbox hardware landmines & superpowers**. |
+| [`docs/XBOX_LANDMINES.md`](docs/XBOX_LANDMINES.md) | Standalone drop-in checklist (Gates A/B/C + 61 Hardware Rules) you can copy straight into any Xbox UWP repo's `docs/` and link from `AGENTS.md` / `CLAUDE.md`. |
 | [`references/ci-uwp-failure-playbook.md`](references/ci-uwp-failure-playbook.md) | **First-Try-Green GitHub Actions UWP CI Playbook** — 33 recurring `makeappx`/`signtool`/`/ZW`/`WINAPI_FAMILY_APP`/DXC/VCLibs/Pre-release CI lessons mined from real runs + shipping Xbox UWP repos. |
 | [`references/xbox-console-ui-design.md`](references/xbox-console-ui-design.md) | **Game-Adaptive 10-Foot Console UI System** — Distilled from `pbakaus/impeccable` + `nextlevelbuilder/ui-ux-pro-max-skill` + shipping Xbox UWP frontends (`ThemeTokens`, TV safe margins, anti-slop bans, real Kenney CC0 Xbox Series `@2x` icons, OFL serif/sans typography, and built-in USB browser). |
 | [`references/aaa-console-craft.md`](references/aaa-console-craft.md) | **AAA Xbox Console Craft (Pillars 2, 4, 5, 6)** — `GetGamingDeviceModelInformation` Series S/X presets, `boot_guard.flag` Crash-Loop Safe Mode, 6-step UWP atomic save writer, official Microsoft **XAG 101/102** specs (`26 px` @ 1080p, `4.5:1`/`7:1` contrast), zero-PC FTUE, and the 4-Question Console Engineer Protocol. |
