@@ -105,6 +105,11 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
     - `FillMemory`, `ZeroMemory`, `CopyMemory`, and `MoveMemory` are 3-arg preprocessor macros in `<winnt.h>` and collide with C++ method names on MSVC while compiling cleanly on Linux. Declare all four macros in Linux UWP stub headers (`windows.h`) so host prechecks catch collisions before a 30-minute Windows CI run.
 30. **UWP `ALLOW_TEARING` Provenance Audit (`P.T.Xbox` `5cc5a49`):**
     - Gate `TearingSupported()` to return `false` under UWP so NO presenter (`dxgi_presenter`, `fsr_fg`, `xefg`, `sl_dlssg`) can accidentally pass `DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING` or `DXGI_PRESENT_ALLOW_TEARING` to a `CoreWindow` swapchain.
+31. **Reproduce Xbox Series S 5,120 MiB RAM Ceiling on PC/CI (`jadyx`):**
+    - Launch local Windows UWP test runs inside a Windows Job Object with `JOB_OBJECT_LIMIT_PROCESS_MEMORY = 5120 MiB` (`SetInformationJobObject`) to catch OOMs and Mesa `ralloc` NULL crashes *before* deploying to Series S (note: dedicated PC VRAM still differs from Xbox UMA, so keep ~400–640 MiB headroom).
+32. **Multi-Agent Branch Handoff Hygiene (`DemonSoulsXbox`, `BloodborneXbox`):**
+    - When a new agent starts on a fresh `arena/*` branch, ALWAYS check `git branch -r` / latest `arena/*` branch and merge it (`git fetch origin <prev-branch> && git merge origin/<prev-branch> --no-edit`) before writing code — otherwise the new agent silently branches from stale `main` and drops days of prior fixes.
+
 
 
 

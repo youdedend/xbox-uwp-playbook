@@ -69,3 +69,15 @@ Verified UWP patches, build flags, and middleware patterns mined from:
 - **`XboxEmulationHub/xbsx2-windows-dependencies`:**
   - CI pattern for building heavy UWP third-party dependencies once on `windows-2025-vs2026` runners via `repository_dispatch` and publishing them as a GitHub Release archive, keeping main emulator CI builds fast (minutes instead of hours).
   - **CI reliability tip (`d837ab2`, `ffd43b4`):** Do not spawn detached child processes to build deps in CI (hides stdout/failure logs), and wait briefly after deleting an old GitHub release tag before recreating it so GitHub's API doesn't race.
+
+---
+
+## 6. Battle-Tested Xbox Series X|S D3D12 Performance & Stability Patterns (`jadyx` / Eden-Xbox)
+
+Proven across hundreds of hours of real Xbox Series X|S Dev Mode testing:
+1. **Placed Texture Pools (`-97.2%` creation hitch):** Replace per-texture `CreateCommittedResource` with `CreatePlacedResource` inside 64 MiB DEFAULT pools (separate Normal textures from RT/DS for Resource Heap Tier 1), coalescing retired ranges after fence completion. Cut 648 texture creations from `438.7 ms` to `12.4 ms`. Under memory pressure (`>4,600/5,120 MiB`), collect retired ranges BEFORE growing heaps and fall back to compact aligned heap sizes.
+2. **Lazy Attachment & Special Views (`-96.2%` view hitch):** Create RTV/DSV only for actual render-target views and materialize special SRVs (e.g., 3D-as-2D-array) lazily on demand (`68.3 ms` → `2.6 ms` for 724 views).
+3. **Pipeline Compile Instrumentation & Background Workers:** Pipeline stalls can eat >75% of gameplay time. Instrument every compile `>= 250 ms` with split timings `(frontend / queue / translator / DXIL signing / driver PSO create)` and run DXIL translation/signing on bounded background workers pinned to guest cores.
+4. **DRED Off by Default + Lightweight 128-Entry CPU Submit Ring:** On `SraKmd_arden`, DRED adds 2–5% overhead yet returns `0 command lists` on `0x887A0006` (`DEVICE_HUNG`). Keep DRED opt-in (`dred=1`) and log a lightweight CPU ring of `(fence, PSO/shader hashes, ops)` instead.
+5. **Safe Post-Hang Exit:** Never destroy D3D12 `Scheduler`/`Renderer` objects after `0x887A0006` (triggers AV inside `umd12ddi_arden.dll+0x30363`); flush logs and `TerminateProcess` cleanly.
+
