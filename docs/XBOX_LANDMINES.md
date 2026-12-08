@@ -84,6 +84,12 @@
 38. **Every tiny `CreateCommittedResource` wastes at least 64 KiB (`jadyx`):** Never allocate thousands of 256 B – 4 KiB buffers/textures as committed resources on Xbox D3D12 — sub-allocate from shared pools/rings or `CreatePlacedResource`.
 39. **Crash-handler re-entrancy & RSP stack-bounds guard (`Cemu-UWP` / `Eden-UWP`):** Guard SEH/VEH crash loggers with an atomic re-entrancy flag and ONLY scan the stack when `RSP` lies within the thread's TEB stack bounds (prevents recursive crash-in-crash that wipes the log).
 40. **Clamp shader precompiler threads to `<= 2` on Xbox (`Dolphin` `XboxUberShaderWorkarounds.cpp`):** Never spawn `hardware_concurrency()` shader compiler threads on Xbox UWP — clamping `MAX_COMPILER_THREADS = 2` prevents overwhelming `SraKmd_arden`.
+41. **Call `IDXGIDevice3::Trim()` AND `IXAudio2::StopEngine()` on `Suspending` (`Resuming` -> `StartEngine()`):** Failing to `Trim()` before completing the PLM `Suspending` deferral causes Xbox OS to terminate the app instead of suspending cleanly; stopping/restarting XAudio2 prevents post-Guide audio glitches/hangs.
+42. **`R11G11B10_FLOAT` HDR target `NaN`/`Inf` bloom corruption (`jadyx`):** Unsanitized `NaN`/`Inf` outputs written to `R11G11B10_FLOAT` HDR targets spread black/white boxes across the entire screen during post-processing — clamp/sanitize shader outputs (`isfinite`).
+43. **D3D12 has zero native `ASTC` support — decode on GPU compute to `BC3` (`jadyx`):** CPU-decoding ASTC to `RGBA8` causes huge frame hitches and 4× VRAM bloat under Xbox's 5,120 MiB ceiling; transcode ASTC on GPU compute straight to `BC3`.
+44. **Never bundle >4 GB inside MSIX (`osslsigncode` limit) & NEVER auto-rescan USB on a 30s timer (`Tiramisu`):** `osslsigncode` fails above 4 GB (keep game dumps on USB/`LocalState`), and background 30s USB rescans freeze the launcher — rescan ONLY on startup or explicit `[X] Rescan`.
+45. **Use `LoadPackagedLibrary(L"...", 0)` for bundled DLLs (`dxil.dll`, `spirv_to_dxil.dll`, `vulkan_dzn.dll`):** Standard desktop `LoadLibraryEx` search paths fail inside Xbox AppContainer; `LoadPackagedLibrary` loads package-root DLLs reliably and passes UWP import audits.
+
 
 
 
