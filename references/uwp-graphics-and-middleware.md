@@ -80,4 +80,7 @@ Proven across hundreds of hours of real Xbox Series X|S Dev Mode testing:
 3. **Pipeline Compile Instrumentation & Background Workers:** Pipeline stalls can eat >75% of gameplay time. Instrument every compile `>= 250 ms` with split timings `(frontend / queue / translator / DXIL signing / driver PSO create)` and run DXIL translation/signing on bounded background workers pinned to guest cores.
 4. **DRED Off by Default + Lightweight 128-Entry CPU Submit Ring:** On `SraKmd_arden`, DRED adds 2–5% overhead yet returns `0 command lists` on `0x887A0006` (`DEVICE_HUNG`). Keep DRED opt-in (`dred=1`) and log a lightweight CPU ring of `(fence, PSO/shader hashes, ops)` instead.
 5. **Safe Post-Hang Exit:** Never destroy D3D12 `Scheduler`/`Renderer` objects after `0x887A0006` (triggers AV inside `umd12ddi_arden.dll+0x30363`); flush logs and `TerminateProcess` cleanly.
+6. **5 GB Memory-Pressure Survival (`Cemu-UWP`):** Evict cold textures under pressure, split large staging uploads and submit early, retry failed texture allocations after evicting cold textures, throttle concurrent pipeline compiles near the RAM ceiling, and run `HeapCompact()` on the process heap. In async "Smooth" shader mode, never stall the render thread on a new shader (skip/pop-in 1 frame late).
+7. **Built-In Lightweight 250 Hz CPU Sampling Profiler (`jadyx`):** Since neither `xperf` nor `PIX` works on Xbox Dev Mode UWP, suspend each named thread 250×/s for ~20 µs, copy its stack, resume immediately (`<1%` overhead), and unwind off-thread (sampling blocked threads 32× less).
+
 
