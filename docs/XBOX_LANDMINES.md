@@ -78,6 +78,13 @@
 32. **5 GB Memory-Pressure Survival Pattern (`Cemu-UWP`):** Under memory pressure: (a) evict cold textures, (b) split large uploads & submit early, (c) retry failed texture allocations after evicting cold textures, (d) throttle concurrent pipeline compiles near the limit, and (e) call `HeapCompact()` on the process heap.
 33. **Reinstalls can reset App Mode (1 GB) vs Game Mode (5 GB) — enable global Dev Home toggle (`Tiramisu` / `rpcs3-xbox`):** Instruct users to turn ON `Settings → Dev Home → "Treat UWP apps as games by default"` once so reinstalled packages never silently revert to the 1 GB App Mode cap!
 34. **Zero-VCLibs Static CRT Option (`TTT2-UWP`) & Native Xbox On-Screen Keyboard (`CoreTextEditContext` + `InputPane`):** Linking with static CRT (`/MT` + `/NODEFAULTLIB` + `WindowsApp.lib`) eliminates the `Microsoft.VCLibs.x64.14.00.appx` activation dependency completely; for text entry, use `CoreTextEditContext` + `InputPane` with an in-app controller keyboard fallback.
+35. **`CoreWindow` ALWAYS lies `1920×1080` at 4K & 200% default UWP scaling breaks input (`PPSSPP`, `microsoft-ui-xaml#9231`):** Call `ApplicationViewScaling::TrySetDisableLayoutScaling(true)` on Xbox (`Windows.Xbox`) and query `HdmiDisplayInformation::GetCurrentDisplayMode()` for true 4K output resolution.
+36. **`WebView2` on Xbox UWP NEVER receives Gamepad API input (`WebView2Feedback#4366`, `Cartridge`):** Any WebView2-based UWP shell must poll `Windows.Gaming.Input.Gamepad` natively in C++ and forward state to JS at 60 Hz.
+37. **Fastmem section aliasing double-counts against Xbox's 5,120 MiB commit limit (`jadyx` live Series X|S):** Full 4 GiB section-aliased fastmem hits `ERROR_NOT_ENOUGH_MEMORY` above ~0.5 GiB DRAM on Series; prefer private demand-commit or clean page-table JIT on Xbox UWP.
+38. **Every tiny `CreateCommittedResource` wastes at least 64 KiB (`jadyx`):** Never allocate thousands of 256 B – 4 KiB buffers/textures as committed resources on Xbox D3D12 — sub-allocate from shared pools/rings or `CreatePlacedResource`.
+39. **Crash-handler re-entrancy & RSP stack-bounds guard (`Cemu-UWP` / `Eden-UWP`):** Guard SEH/VEH crash loggers with an atomic re-entrancy flag and ONLY scan the stack when `RSP` lies within the thread's TEB stack bounds (prevents recursive crash-in-crash that wipes the log).
+40. **Clamp shader precompiler threads to `<= 2` on Xbox (`Dolphin` `XboxUberShaderWorkarounds.cpp`):** Never spawn `hardware_concurrency()` shader compiler threads on Xbox UWP — clamping `MAX_COMPILER_THREADS = 2` prevents overwhelming `SraKmd_arden`.
+
 
 
 
