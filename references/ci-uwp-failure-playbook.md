@@ -109,6 +109,9 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
     - Launch local Windows UWP test runs inside a Windows Job Object with `JOB_OBJECT_LIMIT_PROCESS_MEMORY = 5120 MiB` (`SetInformationJobObject`) to catch OOMs and Mesa `ralloc` NULL crashes *before* deploying to Series S (note: dedicated PC VRAM still differs from Xbox UMA, so keep ~400–640 MiB headroom).
 32. **Multi-Agent Branch Handoff Hygiene (`DemonSoulsXbox`, `BloodborneXbox`):**
     - When a new agent starts on a fresh `arena/*` branch, ALWAYS check `git branch -r` / latest `arena/*` branch and merge it (`git fetch origin <prev-branch> && git merge origin/<prev-branch> --no-edit`) before writing code — otherwise the new agent silently branches from stale `main` and drops days of prior fixes.
+33. **Always Publish a Rolling GitHub Pre-Release (Not Just Actions Artifacts):**
+    - Phone-only Xbox testers cannot easily download buried GitHub Actions artifacts. Give the UWP workflow `permissions: contents: write` and automatically publish the minimal `.zip` (signed `.msix`/`.appx` + required `Dependencies` + `.cer` only — no `.pdb`/logs) as a rolling **Pre-release** (`gh release create "Xbox-Pre-release-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" <minimal.zip> --prerelease --target "$GITHUB_SHA"`) on every green build.
+
 
 
 

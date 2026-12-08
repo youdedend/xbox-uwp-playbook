@@ -89,6 +89,12 @@
 43. **D3D12 has zero native `ASTC` support — decode on GPU compute to `BC3` (`jadyx`):** CPU-decoding ASTC to `RGBA8` causes huge frame hitches and 4× VRAM bloat under Xbox's 5,120 MiB ceiling; transcode ASTC on GPU compute straight to `BC3`.
 44. **Never bundle >4 GB inside MSIX (`osslsigncode` limit) & NEVER auto-rescan USB on a 30s timer (`Tiramisu`):** `osslsigncode` fails above 4 GB (keep game dumps on USB/`LocalState`), and background 30s USB rescans freeze the launcher — rescan ONLY on startup or explicit `[X] Rescan`.
 45. **Use `LoadPackagedLibrary(L"...", 0)` for bundled DLLs (`dxil.dll`, `spirv_to_dxil.dll`, `vulkan_dzn.dll`):** Standard desktop `LoadLibraryEx` search paths fail inside Xbox AppContainer; `LoadPackagedLibrary` loads package-root DLLs reliably and passes UWP import audits.
+46. **In-App Canary Heap Guard (`rpcs3-xbox` `uwp_heap_guard.cpp`):** Since Xbox Dev Mode has no Page Heap or reliable debugger, test builds can wrap `operator new/delete` with a 48-byte magic header + 16-byte `0xA5` tail canary to catch heap corruption at the exact culprit's `delete` and write exe-relative stack offsets to `LocalState/heap_guard.log`.
+47. **Live D3D12 Object & UMA Memory Accountant (`rpcs3-xbox` `uwp_d3d12_watch.cpp`):** Because Xbox D3D12 allocations share the 5 GB UMA pool and appear only as anonymous private memory in `VirtualQuery`, instrumenting D3D12 resource/heap/PSO/descriptor/command-allocator creation gives instant leak & VRAM visibility inside the Debug Menu without PIX.
+48. **`GetModuleHandle` is forbidden in UWP — walk `PEB->Ldr->InMemoryOrderModuleList` (`rpcs3-xbox` `uwp_lazyresolve.c`):** For optional runtime lookups of already-loaded DLLs (with `kernelbase.dll` fallback), walking the PEB loader list avoids forbidden desktop imports.
+49. **Zero-PC On-Console GitHub Updater + Phone QR LAN Handoff (`Tiramisu`):** Apps can check GitHub Releases directly on Xbox, download the new `.msix` + `.cer` to `LocalState\update\`, and display a QR code to `http://<xbox-ip>:<port>/update` so phone-only users grab and sideload via Device Portal in seconds.
+50. **sRGB RTV View on `R8G8B8A8_UNORM` `CoreWindow` Backbuffers + `ResizeTarget(0, 0)` Guard (`Tiramisu`):** Flip-model `CoreWindow` swapchains require `UNORM` buffer format, so create a `DXGI_FORMAT_R8G8B8A8_UNORM_SRGB` RTV view when blitting linear-to-sRGB to prevent washed-out gamma; also ignore `ResizeTarget(0, 0)` so zero-sized calls never collapse the viewport.
+
 
 
 
