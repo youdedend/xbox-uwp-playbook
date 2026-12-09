@@ -64,7 +64,7 @@ Walk this top-down and stop at the first YES:
 
 - **Audio:** XAudio2 2.9 `xaudio2.lib` static link. `WASAPI` deadlocks forever on Xbox UWP (`WASAPI_ProxyToManagementThread`, landmine #17). OpenAL-soft → build its XAudio2 backend. SDL audio → verify it routes to XAudio2 on UWP (SDL3-UWP), else bypass.
 - **Input:** `Windows.Gaming.Input.Gamepad` + `xinputuap.lib` or SDL3-UWP. Cache pads via `GamepadAdded`/`GamepadRemoved` (landmine #63); rising-edge UI debounce (landmine #53); radial deadzones + Impulse Triggers (SKILL.md §10). Mouse/keyboard HID requires the Microsoft CN on the cert (`DesktopMode_uwp`) — otherwise gamepad-first.
-- **Networking:** WinSock TCP/UDP works in AppContainer. **Loopback is blocked** — exempt with `CheckNetIsolation.exe LoopbackExempt -a -n="<PFN>"` over SSH (`DevToolsUser`, `references/devmode-limitations.md`). LAN HTTP/WebSocket servers are the proven phone-to-Xbox workflow (`references/phone-to-xbox-workflow.md`).
+- **Networking:** WinSock TCP/UDP works in AppContainer. **Loopback is blocked** — exempt with `CheckNetIsolation.exe LoopbackExempt -a -n="<PFN>"` over SSH (`DevToolsUser`, `references/xbox-networking.md`, `references/devmode-limitations.md`). LAN HTTP/WebSocket servers are the proven phone-to-Xbox workflow (`references/phone-to-xbox-workflow.md`). Full capability matrix: `references/xbox-networking.md`.
 
 ---
 

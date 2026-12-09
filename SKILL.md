@@ -194,6 +194,10 @@ Fetch on demand via `get_skill_resources`:
 - `references/port-class-matrix.md` *(NEW — Port-class decision matrix: per-class recipes for emulators/recomps, SDL/native games, engine exports (Unity IL2CPP / Godot 3 / GameMaker), .NET/MonoGame, Qt 5.15, WebView2 shells, media players, CLI tools + graphics backend decision tree + disqualifying questions)*
 - `references/port-intake.md` *(NEW — 12-question port intake: answer before line 1; maps answers to the exact gate/rule slice)*
 - `scripts/xbox_port_intake.py` *(NEW — zero-dependency automated intake → tailored `PORT_CHECKLIST.md` with class diagnosis, stack recommendation, waivers, landmine checkbox subset; `--strict` exits 2 on disqualifiers)*
+- `scripts/postprocess_unity_manifest.py` *(NEW — Unity UWP export manifest post-processor: `rescap` capabilities, MinVersion, `0.1.{build}.0` versioning, schema order; `--check` CI gate)*
+- `scripts/sync_gates.py` *(NEW — keeps Gate A/B/C text in sync: `SKILL.md` §0 canonical → `docs/XBOX_LANDMINES.md` mirror; `--check` in CI)*
+- `references/xbox-networking.md` *(NEW — UWP networking capability matrix, loopback `CheckNetIsolation` exemption, LAN server/phone-workflow patterns, LAN multiplayer)*
+- `.github/workflows/selftest.yml` *(NEW — repo self-test CI: intake/manifest/gate-sync/auditor smoke tests)*
 - `references/xbox-console-ui-design.md` *(Game-adaptive 10-foot Xbox TV UI system from Impeccable + UI-UX-Pro-Max)*
 - `references/ci-uwp-failure-playbook.md` *(36 GitHub Actions UWP first-try-green fixes from 50+ real failed runs + KytyPS5/gow3_xbox/XBSX2/dusklight-uwp/xbsx2-windows-dependencies)*
 - `references/ps4-ps5-recomp-ports.md` *(NEW — KytyPS5, gow3_xbox, uncharted_xbox, WWHD-UWP, XStation-UWP)*

@@ -2,7 +2,7 @@
 """
 xbox_preflight_audit.py — Automated Xbox Series X|S Dev Mode (UWP) Pre-Flight Guardrail Checker.
 Zero external dependencies (Python 3.8+ stdlib only).
-Enforces Gates A, B, C and the 55 Verified Live Xbox Hardware Landmines before code ever reaches Xbox.
+Enforces Gates A, B, C and the 70 Verified Live Xbox Hardware Landmines before code ever reaches Xbox.
 Source: https://github.com/youdedend/xbox-uwp-playbook
 """
 

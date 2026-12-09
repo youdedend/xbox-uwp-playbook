@@ -1,0 +1,79 @@
+# Self-Test for the xbox-uwp-playbook tooling.
+# Keeps the skill's scripts and doc-sync machinery honest (follow-up B).
+name: Self-Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Syntax checks (Python + shell)
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/*.py
+          bash -n scripts/gen_dev_cert.sh
+
+      - name: Gate text sync (SKILL.md canonical -> XBOX_LANDMINES.md mirror)
+        run: |
+          set -euo pipefail
+          python3 scripts/sync_gates.py --check
+
+      - name: Port intake generator (JSON, interactive, --strict disqualifier)
+        run: |
+          set -euo pipefail
+          # Emulator profile: must succeed and waive W^X
+          cat > /tmp/emu.json <<'EOF'
+          {"project":"SelfTest Emu","cls":"emu","jit":"no","build":"cmake","renderer":"d3d12","audio":"wasapi","ui":"imgui","textinput":"no","mouse":"no","memory":"medium","assets":"external","network":"lanserver","store":"devmode"}
+          EOF
+          python3 scripts/xbox_port_intake.py --answers /tmp/emu.json --output /tmp/emu.md
+          grep -q "WAIVED: W^X" /tmp/emu.md
+          grep -q "Native D3D12 (SraKmd_arden) guard list" /tmp/emu.md
+
+          # SDL game profile via the interactive path (piped stdin)
+          printf 'SelfTest SDL\n2\n1\n1\n1\n5\n1\n1\n1\n1\n2\n1\n1\n' | \
+            python3 scripts/xbox_port_intake.py --output /tmp/sdl.md
+          grep -q "D3D11 / ANGLE simple-lane guard set" /tmp/sdl.md
+
+          # Disqualified UE5 profile: --strict must exit 2
+          cat > /tmp/ue5.json <<'EOF'
+          {"project":"SelfTest UE5","cls":"engine","engine":"unreal5","jit":"no","build":"exporter","renderer":"engine","audio":"engine","ui":"engine","textinput":"yes","mouse":"no","memory":"large","assets":"pkgbig","network":"lanmulti","store":"store"}
+          EOF
+          set +e
+          python3 scripts/xbox_port_intake.py --answers /tmp/ue5.json --output /tmp/ue5.md --strict
+          code=$?
+          set -e
+          test "$code" -eq 2
+          grep -q "DISQUALIFIED" /tmp/ue5.md
+
+      - name: Unity manifest post-processor (gate, idempotency)
+        run: |
+          set -euo pipefail
+          # Raw fixture must FAIL --check (it needs post-processing)
+          set +e
+          python3 scripts/postprocess_unity_manifest.py scripts/testdata/unity_manifest_raw.xml --check --build-number 42
+          code=$?
+          set -e
+          test "$code" -eq 1
+
+          # Apply -> check must pass -> re-apply must be a no-op (idempotent)
+          cp scripts/testdata/unity_manifest_raw.xml /tmp/manifest.xml
+          python3 scripts/postprocess_unity_manifest.py /tmp/manifest.xml --build-number 42 --capabilities expandedResources,codeGeneration
+          python3 scripts/postprocess_unity_manifest.py /tmp/manifest.xml --check --build-number 42 --capabilities expandedResources,codeGeneration
+          out=$(python3 scripts/postprocess_unity_manifest.py /tmp/manifest.xml --build-number 42 --capabilities expandedResources,codeGeneration)
+          echo "$out" | grep -q "unchanged"
+          grep -q 'xmlns:rescap=' /tmp/manifest.xml
+          grep -q 'Version="0.1.42.0"' /tmp/manifest.xml
+
+      - name: Preflight auditor smoke (templates must pass)
+        run: |
+          set -euo pipefail
+          python3 scripts/xbox_preflight_audit.py templates --scorecard

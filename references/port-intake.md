@@ -49,7 +49,7 @@ How many GB of packaged assets? Does the user supply external content (ROMs, dum
 
 ### Q11. Networking needs?
 `none` · `client (internet)` · `LAN server (phone workflow)` · `LAN multiplayer` · `loopback for dev tooling`.
-*(Loopback is blocked in AppContainer — `CheckNetIsolation` exemption via SSH. LAN HTTP/WebSocket = `references/phone-to-xbox-workflow.md`.)*
+*(Loopback is blocked in AppContainer — `CheckNetIsolation` exemption via SSH. LAN HTTP/WebSocket = `references/phone-to-xbox-workflow.md`. Full capability matrix: `references/xbox-networking.md`.)*
 
 ### Q12. Distribution & support floor?
 Dev Mode sideload only, or Store ambitions? Target consoles: Series S floor? PAL/50 Hz TVs? HDR?
