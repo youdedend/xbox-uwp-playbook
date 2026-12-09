@@ -1,6 +1,6 @@
-# Xbox Series X|S Dev Mode (UWP) — Mandatory Pre-Flight Gates & 15 Verified Hardware Landmines
+# Xbox Series X|S Dev Mode (UWP) — Mandatory Pre-Flight Gates & 70 Verified Hardware Landmines
 
-> **MANDATORY FOR ALL CONTRIBUTORS & AI AGENTS:** Read this entire checklist before writing or shipping any Xbox UWP code. Every rule below was verified on real **Xbox Series S / Series X Developer Mode** hardware.
+> **MANDATORY FOR ALL CONTRIBUTORS & AI AGENTS:** Read this entire checklist before writing or shipping any Xbox UWP code. Every rule below was verified on real **Xbox Series S / Series X Developer Mode** hardware. **Not every rule applies to every port class** — run the intake (`references/port-intake.md`, `scripts/xbox_port_intake.py`) and use `references/port-class-matrix.md` to slice the applicable subset (e.g. W^X rules only matter for JIT/dynarec ports; the D3D12 list only for native D3D12/Dozen/dawn lanes).
 
 ---
 
@@ -15,7 +15,8 @@
 6. **Automated CI binary/import audit:** Fail CI if any packaged `.exe`/`.dll` imports desktop `VCRUNTIME140.dll` (must be `VCRUNTIME140_APP.dll` / `/MD`), forbidden desktop DLLs, or misses required packaged DLLs (`dxil.dll`, `SDL3.dll`, VCLibs).
 7. **In-place upgrade signing from Build #1:** Commit ONE stable Dev Mode test `.pfx` (preferring GitHub Secrets if set) + auto-increment `Package.appxmanifest` `Version` via `0.1.${{ github.run_number }}.0`.
 
-### Gate B — First-Game-Launch Survival (Zero Crash Entering Guest Code)
+### Gate B — First-Content-Launch Survival (Zero Crash Entering the App's Primary Content)
+*(Class-conditional: W^X and memory-clamp items apply to JIT/guest-memory ports; D3D12 guards to native D3D12/Dozen/dawn lanes — see `references/port-class-matrix.md`.)*
 1. **Leaf-first `CreateDirectories`:** Create leaf first; recurse to parent ONLY on `ERROR_PATH_NOT_FOUND` (never walk from drive root `Q:\Users\...`).
 2. **Unit-tested central W^X helper:** Every post-seal hook, detour, relocation, or patcher goes through `VirtualProtectFromApp(PAGE_READWRITE)` → write → `FlushInstructionCache` → `VirtualProtectFromApp(PAGE_EXECUTE_READ)`. Zero `PAGE_EXECUTE_READWRITE` anywhere; verify with a host unit test + CI grep gate.
 3. **Unit-tested 5,120 MiB memory clamp:** Clamp guest memory cleanly to Xbox's 5,120 MiB pool AND test BOTH `new_size < old_size` and `new_size == old_size` (equal-ceiling no-shrink) in host unit tests.
@@ -24,7 +25,7 @@
 6. **Auto-scan `D:\DevelopmentFiles` + USB** and validate folder writability before saving caches.
 
 ### Gate C — First-Try-Green GitHub Actions UWP CI Gate (Zero Wasted Runs)
-*(Full 15-item catalog in `references/ci-uwp-failure-playbook.md`)*
+*(Full 36-item catalog in `references/ci-uwp-failure-playbook.md`)*
 1. Stage manifest strictly as **`AppxManifest.xml`** (strict XML order: `Identity`→`Properties`→`Dependencies`→`Resources`→`Applications`→`Capabilities`, `<rescap:Capability>` last).
 2. Explicitly select **`...\x64\{makeappx,signtool}.exe`** (never blind `-Recurse`), find `dumpbin` via `vswhere`, never pass `signtool /td` without `/tr`, and never let PowerShell pipes swallow `$LASTEXITCODE`.
 3. Compile `/ZW` files as **C++17** (never C++20), define **`NOMINMAX`** + **`_CRT_SECURE_NO_WARNINGS`**, build Lua 5.1 with **`-DLUA_ANSI`**, guard ImGui `ShowWindow` + SDL3 HIDAPI `LoadLibraryA`, and use HLSL **`mad()`** (not `fma()`).
@@ -32,7 +33,7 @@
 
 ---
 
-## 15 Verified Live Xbox Series S/X Hardware Landmines
+## 70 Verified Live Xbox Series S/X Hardware Landmines
 
 1. **C++/WinRT `CoreApplication::Run` stack fastfail:** Never pass a stack-allocated `winrt::implements` (`GameViewSource{}`) — always `winrt::make<T>()`. In C++/CX (`/ZW`), always annotate `WinMain` with `[Platform::MTAThread]`.
 2. **D3D12MA v3 `pAdapter` & `SetResource(nullptr)` bugs:** `D3D12MA::CreateAllocator` requires non-null `pAdapter` (`IDXGIAdapter*`) or returns `E_INVALIDARG`. Never call `allocation->SetResource(nullptr)` when `ppvResource == nullptr`; use the two-reference pattern (`IID_PPV_ARGS(&raw)`). Fall back from `ALLOCATOR_FLAG_DEFAULT_POOLS_NOT_ZEROED` to `ALLOCATOR_FLAG_NONE`.

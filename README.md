@@ -1,6 +1,6 @@
 # Xbox Series X|S Dev Mode (UWP) Engineering Playbook & AI Skill
 
-A living, hardware-verified engineering reference and AI coding-agent skill for porting **C/C++ and Rust software** (especially PS4/PS5/PS3/PC emulators, static recompilations, and D3D12/SDL3 graphical apps) to **Xbox Series X|S Developer Mode (UWP)**.
+A living, hardware-verified engineering reference and AI coding-agent skill for porting **any C/C++/Rust/C# software** — PS4/PS5/PS3/PC emulators, static recompilations, engine exports (Unity IL2CPP / Godot 3 / GameMaker), SDL/native games, .NET/MonoGame apps, Qt apps, WebView2 shells, media players, and tools — to **Xbox Series X|S Developer Mode (UWP)**.
 
 Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox-uwp-lab), enriched with patterns mined from **22 shipping 2025–2026 Xbox UWP repositories**, and battle-tested on real **Xbox Series S** hardware across active ports (`BloodborneXbox`, `GR2TOXBOX`, `P.T.Xbox`, `DemonSoulsXbox`).
 
@@ -10,9 +10,11 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 
 | File | Purpose |
 |---|---|
-| [`SKILL.md`](SKILL.md) | Full AI agent skill (`xbox-uwp-lab`) — **Section 0: Zero-Crash v1 & First-Launch Pre-Flight Gate**, 5-step port recipe, hard platform limits, and **63 verified live Xbox hardware landmines & superpowers**. |
-| [`docs/XBOX_LANDMINES.md`](docs/XBOX_LANDMINES.md) | Standalone drop-in checklist (Gates A/B/C + 63 Hardware Rules) you can copy straight into any Xbox UWP repo's `docs/` and link from `AGENTS.md` / `CLAUDE.md`. |
-| [`references/ci-uwp-failure-playbook.md`](references/ci-uwp-failure-playbook.md) | **First-Try-Green GitHub Actions UWP CI Playbook** — 33 recurring `makeappx`/`signtool`/`/ZW`/`WINAPI_FAMILY_APP`/DXC/VCLibs/Pre-release CI lessons mined from real runs + shipping Xbox UWP repos. |
+| [`SKILL.md`](SKILL.md) | Full AI agent skill (`xbox-uwp-lab`) — **Section 0: Zero-Crash v1 & First-Launch Pre-Flight Gate**, 5-step port recipe, hard platform limits, and **70 verified live Xbox hardware landmines & superpowers**. |
+| [`references/port-class-matrix.md`](references/port-class-matrix.md) | **Port-Class Decision Matrix** — Tailors the playbook to ANY port: per-class recipes (emulators/recomps, SDL/native games, Unity IL2CPP / Godot 3 / GameMaker, .NET/MonoGame/FNA, Qt 5.15, WebView2 shells, media players, CLI tools), the graphics backend decision tree (D3D11-first → ANGLE → Dozen → dawn → native D3D12), per-class rule applicability table, and disqualifying questions (UE5, Godot 4, Qt 6, Electron, desktop .NET 5+). |
+| [`references/port-intake.md`](references/port-intake.md) | **12-Question Port Intake** — Answer before writing line 1; maps every answer to the exact gate/guard-set/landmine slice that applies. |
+| [`docs/XBOX_LANDMINES.md`](docs/XBOX_LANDMINES.md) | Standalone drop-in checklist (Gates A/B/C + 70 Hardware Rules) you can copy straight into any Xbox UWP repo's `docs/` and link from `AGENTS.md` / `CLAUDE.md`. |
+| [`references/ci-uwp-failure-playbook.md`](references/ci-uwp-failure-playbook.md) | **First-Try-Green GitHub Actions UWP CI Playbook** — 36 recurring `makeappx`/`signtool`/`/ZW`/`WINAPI_FAMILY_APP`/DXC/VCLibs/Pre-release CI lessons mined from real runs + shipping Xbox UWP repos. |
 | [`references/xbox-console-ui-design.md`](references/xbox-console-ui-design.md) | **Game-Adaptive 10-Foot Console UI System** — Distilled from `pbakaus/impeccable` + `nextlevelbuilder/ui-ux-pro-max-skill` + shipping Xbox UWP frontends (`ThemeTokens`, TV safe margins, anti-slop bans, real Kenney CC0 Xbox Series `@2x` icons, OFL serif/sans typography, and built-in USB browser). |
 | [`references/aaa-console-craft.md`](references/aaa-console-craft.md) | **AAA Xbox Console Craft (Pillars 2, 4, 5, 6)** — `GetGamingDeviceModelInformation` Series S/X presets, `boot_guard.flag` Crash-Loop Safe Mode, 6-step UWP atomic save writer, official Microsoft **XAG 101/102** specs (`26 px` @ 1080p, `4.5:1`/`7:1` contrast), zero-PC FTUE, and the 4-Question Console Engineer Protocol. |
 | [`references/xbox-input-haptics-plm.md`](references/xbox-input-haptics-plm.md) | **Console Input, Haptics & PLM (Pillar 1)** — `DirectXTK12` radial deadzones & response curves, Xbox Impulse Triggers, XAudio2 UI micro-SFX, controller-disconnect auto-pause, and UWP `Suspending` 5-second deferral (`Xbox-ATG-Samples`). |
@@ -31,6 +33,7 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 | [`references/spikes-sdl3.md`](references/spikes-sdl3.md) & [`references/spikes-rust.md`](references/spikes-rust.md) | Minimal verification spikes to prove the toolchain before porting. |
 | [`PROMPT_STARTER.md`](PROMPT_STARTER.md) | **1-Paste Universal New-Port Bootstrapper** — Drop into any brand-new Arena AI session so it pulls the templates, audit script, Gates A/B/C, and AAA Console Craft from commit #1. |
 | [`scripts/xbox_preflight_audit.py`](scripts/xbox_preflight_audit.py) | **Automated Guardrail Auditor & 19-Point Readiness Scorecard (`--scorecard`, `--strict`)** — Zero-dependency Python script for local & CI enforcement (catches `PAGE_EXECUTE_READWRITE`, `GetCachedBlob`, `CreatePipelineLibrary`, `UpdateTileMappings`, HLSL `fma()`, wrong `AppxManifest.xml` order, desktop `VCRUNTIME140.dll`/`MSVCP140.dll`, `LoadLibraryA`, plus advisory warnings for `ALLOW_TEARING`, `FolderPicker`, and `MessageDialog`). |
+| [`scripts/xbox_port_intake.py`](scripts/xbox_port_intake.py) | **Automated Port Intake & Tailored Checklist Generator** — Zero-dependency Python walkthrough of the 12 intake questions → `PORT_CHECKLIST.md` with class diagnosis, stack recommendation, explicit waivers (e.g. W^X N/A for AOT ports), and a checkbox subset of the 70 landmines; `--strict` exits 2 on disqualifiers. |
 | [`scripts/xbox_log_triage.py`](scripts/xbox_log_triage.py) | **Automated Console Log Triage Decoder** — Instantly decodes Xbox HRESULTs/NTSTATUS codes and maps `boot.log`/`crash.log`/`loader.log` failures to exact `XBOX_LANDMINES.md` rules & fixes. |
 | [`scripts/xbox_deploy.py`](scripts/xbox_deploy.py) | **Cross-Platform Device Portal Deployer & Log Puller** — Zero-dependency Python (`:11443`, CSRF, `.msix`+`.cer` upload, `0x80073D02` dep-settle workaround, app launch, and `LocalState` log download; works on PC, Linux, and Android Termux). |
 | [`scripts/gen_dev_cert.sh`](scripts/gen_dev_cert.sh) | **Zero-PC Dev Mode Certificate Generator** — Generates a Windows `signtool.exe`-compatible `.pfx` + DER `.cer` on Linux/macOS/Termux (`PBE-SHA1-3DES` + Code Signing EKU `1.3.6.1.5.5.7.3.3`) so MSIX in-place upgrades never wipe `LocalState`. |
@@ -44,7 +47,7 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 
 1. **Direct reference:** Point any AI agent to `https://github.com/youdedend/xbox-uwp-playbook` and tell it to read `SKILL.md` and `docs/XBOX_LANDMINES.md` before writing code.
 2. **Drop-in repo guardrail:** Copy `docs/XBOX_LANDMINES.md` into your project's `docs/` folder and add at the top of `AGENTS.md`:
-   > **MANDATORY:** Read `docs/XBOX_LANDMINES.md` before editing any code and ensure both Zero-Crash Pre-Flight Gates and all 15 rules pass.
+   > **MANDATORY:** Read `docs/XBOX_LANDMINES.md` before editing any code and ensure both Zero-Crash Pre-Flight Gates and all applicable rules pass.
 3. **As an Antigravity / Agent Skill:** Import this repository directory directly as the `xbox-uwp-lab` skill (`SKILL.md` + `references/` + `scripts/`).
 
 ---
