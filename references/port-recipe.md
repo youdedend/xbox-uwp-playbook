@@ -87,7 +87,9 @@ Note the pinned SDK version. `Windows10SDK.19041` does not exist as an installab
 component in the VS 2026 (18.x) channel — see the provisioning notes in
 [environment.md](environment.md). The value that matters for console compatibility
 is `WindowsTargetPlatformMinVersion`, not the SDK you build with; this repo builds
-with SDK 26100 and targets `10.0.19041.0` as the minimum.
+with SDK 26100 and targets `10.0.19041.0` as the minimum. For deploy reliability
+prefer SDK **10.0.22621+** — "older versions of the SDK don't deploy well to
+Xbox" (Xbox-team MS employee, 2023; FAQ Q113).
 
 **Dependencies** come from one of two places: the `x64-uwp` vcpkg triplet
 (`sm64ex-uwp\ports\uwp\CMakeLists.txt:10`) or a prebuilt binary repository

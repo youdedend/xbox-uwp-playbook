@@ -18,7 +18,7 @@ Pair it with:
 | **Audio API** | XAudio2 → done. WASAPI / DirectSound / OpenAL / SDL-audio / engine default → **redirect to XAudio2 2.9** (landmines #17, #61). Media Foundation for decode-only pipelines. |
 | **Memory footprint** | ≤ ~1 GiB → App Mode is fine; ≤ 5,120 MiB → Game Mode + `<rescap:Capability Name="expandedResources" />`; **> 5,120 MiB** → `xbox-swap` + LZ4 compressed cache + demand-commit (landmines #31, #32, #37, #64). |
 | **Asset footprint** | MSIX body **≤ 4 GB** (landmine #44, #69). Multi-GB assets live on USB `E:\` / `D:\DevelopmentFiles`, never in the package. `LocalState` (`Q:`) free space is limited (landmine #31). |
-| **UI & input** | ImGui / UWP XAML / engine UI / Qt / WebView2 → the 10-foot rules (SKILL.md §9) apply to all game-ish apps. Mouse/keyboard HID needs Microsoft's CN on the signing cert (`DesktopMode_uwp`); otherwise design gamepad-first. `B` = `BackRequested` for **every** class (landmine #28). |
+| **UI & input** | ImGui / UWP XAML / engine UI / Qt / WebView2 → the 10-foot rules (SKILL.md §9) apply to all game-ish apps. Mouse/keyboard HID needs Microsoft's CN on the signing cert (`DesktopMode_uwp`); otherwise design gamepad-first — USB mouse/keyboard is per-title whitelisted and the default cursor is gamepad-simulated (FAQ Q112). `B` = `BackRequested` for **every** class (landmine #28). |
 
 ---
 
