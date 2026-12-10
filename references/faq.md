@@ -1,6 +1,6 @@
 # Xbox UWP Porting FAQ — Answer-First Knowledge Index
 
-~90 questions the skill can answer immediately, grouped by topic. Each answer is self-contained with a pointer for depth. Citation convention: **landmine #N** = `docs/XBOX_LANDMINES.md`, **G1–G15** = `references/ps4-ps5-recomp-ports.md` guards, file names = `references/` or `scripts/`. When an answer says **verify on hardware**, the corpus has no evidence and you should propose a spike instead of guessing.
+~90 questions the skill can answer immediately, grouped by topic. Each answer is self-contained with a pointer for depth. Citation convention: **landmine #N** = `docs/XBOX_LANDMINES.md`, **G-guard set** = `references/ps4-ps5-recomp-ports.md` §C guards (four keep upstream numbers G1/G4/G8/G15; the rest of the table is the same set, unnumbered in transcription), file names = `references/` or `scripts/`. When an answer says **verify on hardware**, the corpus has no evidence and you should propose a spike instead of guessing.
 
 ---
 
@@ -123,7 +123,7 @@ Yes, via Mesa Dozen (`vulkan_dzn.dll` on D3D12). Apply the Dozen patch checklist
 Yes: GLES 2/3 via **ANGLE** (D3D11 backend) or desktop-GL via **mesa-uwp** (WGL, `--uwp`, delayload `user32/gdi32/shell32/version`) — `references/uwp-graphics-and-middleware.md`.
 
 **Q37. What are the D3D12 hard limits on Xbox (`SraKmd_arden`)?**
-FL 11.0 / SM 6.4. **No** Agility SDK, DXR, Enhanced Barriers, logic ops, `GetCachedBlob()`, `CreatePipelineLibrary`, 16-bit shader ops, 64-bit atomics, barycentrics, mesh shaders, SM 6.6 dynamic heap indexing. Plus: no 96-bit RGB32 textures, no constant-alpha blend factors, swapchain ≤ 3840×2160, compute LDS ≤ 32 KiB (SKILL §2, G1–G15).
+FL 11.0 / SM 6.4. **No** Agility SDK, DXR, Enhanced Barriers, logic ops, `GetCachedBlob()`, `CreatePipelineLibrary`, 16-bit shader ops, 64-bit atomics, barycentrics, mesh shaders, SM 6.6 dynamic heap indexing. Plus: no 96-bit RGB32 textures, no constant-alpha blend factors, swapchain ≤ 3840×2160, compute LDS ≤ 32 KiB (SKILL §2, G-guard set).
 
 **Q38. Why did the device get removed (`0x887A0005`/`0x887A0007`/`0x887A0006`)?**
 Checklist: `ALLOW_TEARING` toggled (#16) · `GetCachedBlob`/`CreatePipelineLibrary` called (#4) · swapchain > 3840×2160 (#4) · `CreateReservedResource` on buffers (#4) · GPU hang (#22/#23) · tiny committed-resource storms (#38) · micro-upload `ExecuteCommandLists` storms (#62). Check `GetDeviceRemovedReason()`; after removal, flush logs and `TerminateProcess` — never run D3D12 destructors (landmine #23).
@@ -390,3 +390,32 @@ Start with the **Native Ports catalog** — [ports.matheusbrauna.com.br](https:/
 
 **Q119. My build takes 10+ minutes on every attempt. Why, and how do I iterate faster?**
 Because attempt #2 threw away attempt #1's cache — clean-rebuild habit (`rm -rf build`, `/t:Rebuild`), monolithic commands re-run after a *last-stage* failure, and no timing feedback to notice the waste. Builds are **incremental by default**: fix → re-run the **same** command (`cmake --build .` / `msbuild /m /t:Build` / `ninja`) and expect **5–20%** of full time; if the failure was at pack/sign/audit, re-run **only that stage** (seconds). Keep the caches warm: `build/` tree, sccache (`/Z7` not `/Zi`), `VCPKG_DEFAULT_BINARY_CACHE`; in stateless sandboxes externalize them and record locations in `PORT_STATE.md`. Clean builds are for §5 cases only (toolchain change, PCH weirdness) — even then keep sccache/vcpkg warm. Full protocol: `references/build-iteration-protocol.md`.
+
+## 16. Full-Tree Audit Facts (official doc sources, `references/learn-uwp-xbox-full-tree-audit.md`)
+
+**Q120. My app passes memory tests under the debugger but dies deployed. Why?**
+**Memory constraints don't apply while running under the Visual Studio debugger** (official system-resources doc) — and lifecycle timing constraints are likewise disabled. Always verify memory + suspension behavior **deployed** (Ctrl+F5 deploy-without-debug). Also: on Xbox you get **2 seconds** after `MemoryManager.AppMemoryUsageLimitChanging` (1024 MB → 128 MB on backgrounding) to drop under the new limit or you're suspended/terminated — handle it, plus `AppMemoryUsageIncreased/Level` (High/OverLimit → free memory; `Window.Content = null` + `GC.Collect` for XAML).
+
+**Q121. My socket binds fine but no traffic arrives. What now?**
+Xbox blocks port range **[57344–65535]** — binding *appears to succeed* but traffic is **silently dropped** ([known-issues](https://github.com/MicrosoftDocs/windows-dev-docs/blob/main/uwp/xbox-apps/frequently-asked-questions.yml), archived). Bind **port 0** (system picks) or use [1025–49151] avoiding IANA conflicts. Also check Parental Controls (Q122) and Q113 for deploy-side networking.
+
+**Q122. VS deploy/launch fails only on this console — or first-deploy asks for a PIN. Explain.**
+**Parental Controls ON breaks VS deploy/launch** (official known-issues): deploy once with them off, then launch from the console with the PIN — the permission is sticky until sign-out. First-ever deploy needs **PIN-pairing**: Dev Home → Home tab → Quick actions → **"Show Visual Studio pin"**. Also Q101 (signed-in user, `0x87e10008`) and Q113 (MSVSMON/IP/SDK).
+
+**Q123. My file copy works in Dev Mode but throws `0x80070005` after publishing. Why?**
+Package contents are **encrypted on retail Xbox but not in Dev Mode**: `StorageFile.CopyAsync` of an encrypted package file to an unencrypted destination fails with `UnauthorizedAccessException 0x80070005` (official known-issues). Copy via your own read/write streams instead, and test this path on retail-like conditions.
+
+**Q124. Can I test my app without packaging/signing every iteration?**
+Yes — **loose file registration (LOFS)**, officially supported on Xbox: Device Portal Apps Manager → "Register from Network Share" (or `WinAppDeployCmd registerfiles -remotedeploydir <share> -ip <IP>`, or local `Add-AppxPackage -Register`). Static assets hot-swap (relaunch to see); code changes still compile; mapped drives unsupported (use UNC); final validation still uses a signed package. Pair with Ctrl+F5 (deploy-without-debug) — see `references/build-iteration-protocol.md` and `learn-uwp-xbox-full-tree-audit.md` §3.
+
+**Q125. How do I script Device Portal and see live diagnostics?**
+REST: CSRF blocks scripted non-GETs — use an **`auto-` prefixed username** (`curl -u auto-admin:pw`) to bypass, or cookie→`X-CSRF-Token`; WebSockets need `Origin == Host`; Xbox = HTTPS **11443**. Live diagnostics: **File explorer** (LocalState logs), **Performance** page, **ETW logging page** (live providers + CSV export), **Performance tracing** (WPR `.ETL`). Close the app before uninstalling or reinstall breaks (official Device Portal doc, 2025).
+
+**Q126. Can my game capture video/screenshots (Game DVR style)?**
+Yes, two official paths (`learn-uwp-xbox-full-tree-audit.md` §3): system GameDVR (`AppCapture.SetAllowedAsync` to opt out, `CapturingChanged` events) and app-initiated `Windows.Media.AppRecording.AppRecordingManager` — including **historical/retroactive capture** — writing files you control. Requires the **Windows Desktop Extensions for the UWP** reference + `AppRecordingContract 1.0` check, and `appCaptureSettings` is a rescap. `Windows.Graphics.Capture` stays unsupported (Q100).
+
+**Q127. Background audio + long-running background work — what are the rules?**
+Add `backgroundMediaPlayback` (**`uap3:Capability`**) for single-process bg audio (non-`MediaPlayer` engines must integrate SMTC manually); stay under the 128 MB bg limit (Q120's 2-second rule applies). `ExtendedExecutionSession`: only one at a time (second → `0x8007139F`), revocable anytime, `ExtendedExecutionForegroundSession` is not Store-usable, and **Xbox enters Connected Standby after 1 hour** by default. Games in background get suspended/terminated — only "concurrent" apps (bg-music class) keep the 128 MB lane.
+
+**Q128. My agent (or I) say "it works" but give no proof. How do I force verification?**
+Apply **§0b Verification Before Done** — the iron law: *no completion claims without fresh verification evidence*. Before any status claim: identify the proving command → run it fresh (deployed where it matters — the debugger disables memory/lifecycle limits, Q120) → read exit codes and log markers → match to the claim → cite the evidence in the report/`PORT_STATE.md`. Claim→evidence table: `references/verification-before-done.md`. If the evidence doesn't confirm it, state the actual status — never the hoped-for one.

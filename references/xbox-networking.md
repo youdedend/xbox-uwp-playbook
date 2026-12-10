@@ -15,6 +15,11 @@ Everything the playbook knows about networking, consolidated. Sources: `referenc
 
 All of these are plain `<Capability>` elements (no `rescap` needed). The intake (`scripts/xbox_port_intake.py`) flags the networking lane automatically (`port-intake.md` Q11). Authoritative capability list: Microsoft's [app capability declarations](https://github.com/MicrosoftDocs/windows-dev-docs/blob/main/uwp/packaging/app-capability-declarations.md) (`references/community-resources.md` §1).
 
+> **BLOCKED PORT RANGE (official known-issues, FAQ Q121):** UWP apps on Xbox cannot bind
+> ports **[57344–65535]** — the bind *appears to succeed* but traffic is **silently
+> dropped**. Bind **port 0** (let the system choose) or use **[1025–49151]** while
+> checking the IANA registry for conflicts.
+
 ## 2. Loopback Is Blocked in AppContainer
 
 `127.0.0.1`/`localhost` traffic is filtered for UWP packages on Xbox. The proven exemption (from `xb-homebrew-vault`, `references/devmode-limitations.md`):

@@ -49,7 +49,7 @@ Walk this top-down and stop at the first YES:
 2. **OpenGL / OpenGL ES source?** → **ANGLE** (`XboxEmulationHub/angle`, GLES 2/3 → D3D11) or **mesa-uwp** WGL (`--uwp`, delayload `user32/gdi32/shell32/version`). Prefer ANGLE when the app only needs GLES2/3; mesa-uwp for desktop-GL coverage.
 3. **Vulkan source?** → **Mesa Dozen** (`vulkan_dzn.dll` on D3D12). Apply the Dozen patch checklist (landmine #51: 16-bit precision handling, aligned vertex inputs, depth-surface handling, PSO compatibility) and the `dzn_descriptor_set.c` `used_set_count` patch (`WWHD-UWP`).
 4. **WebGPU?** → **dawn-uwp**.
-5. **You own the renderer and need native D3D12?** → full **`SraKmd_arden` guard list**: G1–G15 (`references/ps4-ps5-recomp-ports.md`) + landmines #2, #4, #12, #22–27, #38, #40, #42, #43, #47, #57, #58, #62, #68. This is the highest-risk lane — take it only with a real reason.
+5. **You own the renderer and need native D3D12?** → full **`SraKmd_arden` guard list**: the G-guard set (`references/ps4-ps5-recomp-ports.md`) + landmines #2, #4, #12, #22–27, #38, #40, #42, #43, #47, #57, #58, #62, #68. This is the highest-risk lane — take it only with a real reason.
 6. **Software rendering / GDI source?** → GDI does not exist in UWP. Blit CPU pixels into a D3D11 dynamic texture, or use the D3D11On12 + D2D/DWrite overlay pattern (landmine #65).
 
 ### D3D11 guard set (the "simple lane" checklist)

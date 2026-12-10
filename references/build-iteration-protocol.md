@@ -43,6 +43,14 @@ achieved by *not cleaning*.
 Most "10-minute build failures" land at pack, sign, or the import audit — every one of
 those is cheap to redo alone against an already-built tree.
 
+**Inner-loop shortcut — skip pack/sign entirely (FAQ Q124):** **loose file registration
+(LOFS)**, officially supported on Xbox — register the unpacked layout from a network
+share (Device Portal Apps Manager → "Register from Network Share", or
+`WinAppDeployCmd registerfiles`). Static assets hot-swap; only code changes need a
+compile. Pair with **Ctrl+F5** (deploy without the debugger — the debugger disables
+memory/lifecycle limits and lies to you, FAQ Q120). Final validation still uses a
+signed package.
+
 ## 4. Cache layers — keep ALL of them warm
 
 | Layer | What it saves | Notes |

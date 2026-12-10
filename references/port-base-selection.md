@@ -6,6 +6,11 @@
 > quantify the effort delta, and let the team decide. Their choice is final: record it
 > in `PORT_STATE.md` and proceed with full support — zero nagging.
 
+**Step 0 — look inside the project's own tree first.** In-tree platform ports (an
+`xb1/`, `xbox/`, `wp8/`, or similar console target under `src/platform/`) are the
+cheapest possible base: the console-shell work is already done and lives where you
+can fix it. Only after that survey external bases (below).
+
 Intake `Q2f` feeds this framework and emits **RECOMMENDATION (advisory)** lines in
 `PORT_CHECKLIST.md` / `--json` `recommendations[]`. Recommendations are never
 disqualifiers, never warnings that block, never gates.
@@ -36,7 +41,7 @@ disqualifiers, never warnings that block, never gates.
 
 | Candidate base | What it pre-proves | Remaining Xbox work |
 |---|---|---|
-| **Full recompilation / render-HLE (D3D11/D3D12 backend)** | Graphics lane (backend exists → maps onto G1–G15 guard list), often input/audio abstraction | G-guard adoption, UWP shell, memory clamp, gates |
+| **Full recompilation / render-HLE (D3D11/D3D12 backend)** | Graphics lane (backend exists → maps onto G-guard list), often input/audio abstraction | G-guard adoption, UWP shell, memory clamp, gates |
 | **Source port / engine reimplementation (SDL-class)** | Portability, build system, hot paths on modern compilers | SDL3-UWP lane, manifest, audio redirect, gates |
 | **Weak-hardware homebrew (Switch/Vita/3DS/Wii)** | Memory discipline, no-JIT/W^X habits, small-footprint tuning | Renderer port (GL→ANGLE/Dozen), input remap |
 | **Official PC port** | PC-proven codebase, threading, driver behavior | UWP API-partition fixes (`...FromApp`), AppContainer hardening |

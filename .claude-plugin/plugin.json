@@ -1,0 +1,8 @@
+{
+  "name": "xbox-uwp-playbook",
+  "version": "1.0.0",
+  "description": "Sourced playbook for porting C/C++/Rust software to Xbox Series X|S Developer Mode (UWP): port intake, zero-crash gates, 70 hardware landmines, cited FAQ, build/CI protocols.",
+  "author": {
+    "name": "youdedend"
+  }
+}
