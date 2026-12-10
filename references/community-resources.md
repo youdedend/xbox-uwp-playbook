@@ -4,6 +4,10 @@ The canonical external references behind this playbook, curated from the Xbox UW
 
 ---
 
+## 0. Microsoft Learn Corpus — Deep-Research Digest
+
+- **`references/learn-uwp-xbox-deep-dive.md`** — 2026-12-10 deep pass over the `learn.microsoft.com` "uwp xbox" corpus: official resource budgets (App 1 GB/128 MB bg/45% GPU vs Game 5 GB/4+2 cores/full GPU), the `hevcPlayback` 3.25 GB media tier, the full unsupported-API table (incl. official `broadFileSystemAccess`/FolderPicker/HID statements), `0x87e10008` deploy fix, PlayReady-only DRM, SUA/MUA user models, and 5 documented **docs-vs-reality conflicts** (C1–C5) resolved against our hardware landmines. Start here before quoting any Learn page.
+
 ## 1. Official Microsoft Documentation (windows-dev-docs)
 
 The Xbox UWP conceptual docs live in [`MicrosoftDocs/windows-dev-docs`](https://github.com/MicrosoftDocs/windows-dev-docs) under `uwp/` (the older `uwp`-branch link `.../directx-and-uwp-on-xbox-one-/index.md` circulated in the community has been merged/moved — use the tree below):

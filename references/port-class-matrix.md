@@ -114,6 +114,7 @@ Walk this top-down and stop at the first YES:
 - **Stack:** ffmpeg winrt-compatible build (no `LoadLibrary`/registry/GDI assumptions) + **Media Foundation / `ID3D11VideoDevice`** hardware decode; libmpv with a D3D11 render context; audio through XAudio2.
 - **Rules:** Gate A + C; large media files **never** in MSIX (landmine #44) — USB `E:\` / `D:\DevelopmentFiles` with the writable-ACL probe; big read buffers on the async I/O pattern (landmines #5, #63).
 - **Class gotchas:** WASAPI-based players deadlock (landmine #17); DXVA2 desktop decode paths don't exist — use D3D11 Video; HDR output needs the HDR10 path (`references/xbox-hdr-vrr-framepacing.md`); landmine #50 sRGB view for correct color.
+- **4K/HEVC lane (official, `references/learn-uwp-xbox-deep-dive.md` §2):** the `hevcPlayback` capability grants **3.25 GB** memory for 4K playback apps but forbids running simultaneously with games and forces a background-music-vs-4K choice. Switch display modes via `HdmiDisplayInformation` before playback and **restore the default SDR mode after** (UI text breaks in HDR modes); 60 Hz modes only — **120 Hz is unsupported for media playback**; set `MF_MT_DECODER_USE_MAX_RESOLUTION=TRUE`, `MF_MT_DECODER_MAX_DPB_COUNT=3` on custom sources. **PlayReady is the only DRM** (no Widevine/FairPlay); codec matrix + `ProtectionCapabilities.IsTypeSupported` detection in FAQ Q102.
 
 ### 5.8 CLI Tools & Utilities
 - **Verdict:** viable, but "console" must be reimagined.

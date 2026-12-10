@@ -71,7 +71,7 @@ Landmine #32: evict cold textures → split large uploads → retry after evicti
 ## 3. Filesystem & Storage
 
 **Q21. What API do I use to read/write files?**
-`<fileapifromapp.h>`: `CreateFile2FromAppW`, `FindFirstFileExFromAppW`, etc., with `broadFileSystemAccess`. **Never** WinRT `StorageFolder` for drive traversal on Xbox (SKILL §3, `references/filesystem.md`).
+`<fileapifromapp.h>`: `CreateFile2FromAppW`, `FindFirstFileExFromAppW`, etc., with `removableStorage` (+ `broadFileSystemAccess` as shipping ports declare it — but MS's [limitations page](https://learn.microsoft.com/en-us/uwp/extension-sdks/uwp-limitations-on-xbox) lists it as unsupported on Xbox; conflict C1 in `references/learn-uwp-xbox-deep-dive.md`). **Never** WinRT `StorageFolder` for drive traversal on Xbox (SKILL §3, `references/filesystem.md`).
 
 **Q22. What is `D:\DevelopmentFiles` and why scan it?**
 Internal dev storage the Xbox folder picker hides but apps may read directly. Auto-scan it (up to 3 levels) in addition to USB — `KytyPS5`, `gow3_xbox` (SKILL §3).
@@ -322,3 +322,32 @@ Say so explicitly — never fabricate `SraKmd_arden`/AppContainer behavior. Sear
 
 **Q97. Where are the canonical external resources (official docs, samples, community guides)?**
 `references/community-resources.md` — the curated map: Microsoft's `windows-dev-docs` Xbox tree, the system-resources/Capability/URI-activation docs, walbourn's DirectX-and-UWP blog, `Xbox-ATG-Samples`, `DirectXTK12` DeviceResources, the wiki.sternx.dev setup guides, the SirMangler Xenia Canary UWP build recipe, and community-recommended fundamentals tracks. Cross-referenced to the playbook section each one strengthens.
+
+## 15. Official Microsoft Learn Facts (deep-research pass, `references/learn-uwp-xbox-deep-dive.md`)
+
+**Q98. What are the official memory/CPU/GPU budgets?**
+**App Mode:** 1 GB foreground (**128 MB background**), share of 2–4 CPU cores, share of **45% of the GPU**. **Game Mode:** 5 GB, **4 exclusive + 2 shared CPU cores**, full GPU cycles, D3D12 at HW FL 11.0 (system-resources doc). An era-specific caveat from Unity staff: full GPU "only applies with Game Mode AND DirectX 12" — verify GPU budget for D3D11 lanes on Series hardware (conflict C4 in the deep-dive).
+
+**Q99. Is there a memory tier beyond Game Mode's 5 GB?**
+For media apps, yes: the `hevcPlayback` manifest capability allocates **3.25 GB** for 4K/HEVC playback apps — but the app can no longer run simultaneously with games (mutual suspend/close) and must choose between background music and 4K video (hevc-xbox doc). HEVC-enabled apps also get Xbox-only `extendedMemory` telemetry (graphics partition info on Series S|X).
+
+**Q100. Which UWP APIs are unsupported on Xbox?**
+A long official list (all callable, all fail gracefully): `broadFileSystemAccess` (conflict C1 — see Q21), FolderPicker (official backing for landmine #19), HumanInterfaceDevice APIs (Q51 nuance), Bluetooth, WiFi/WiFiDirect APIs, NFC/proximity, OCR, printing, POS, radios, SMS/VOIP, roaming settings (never sync), tile/badge notifications + `SecondaryTile`, toasts (3 lines only), Share contract, Casting/DialProtocol (conflict C3), `Windows.Graphics.Capture`, Inking, LockScreen, connectivity-info APIs, Cortana `VoiceCommands`, key-credential APIs, and more. Full table: [UWP features not supported on Xbox](https://learn.microsoft.com/en-us/uwp/extension-sdks/uwp-limitations-on-xbox) (last updated 2021 — check against live behavior).
+
+**Q101. Deployment fails with `0x87e10008`. What now?**
+**No user signed in** on the console — sign in and redeploy. Also: Visual Studio must use **Universal (Unencrypted Protocol)** in the Debug tab's Authentication dropdown; ping the console; wired networking deploys fastest (Xbox FAQ).
+
+**Q102. Which DRM and codecs can my media app use?**
+**PlayReady is the only DRM on Xbox** (no Widevine/FairPlay). Codecs: H264 1080p60 High; HEVC 4K60 Main/Main10 (all consoles except the original Xbox One); VP9 4K60 Profile 2 (One X + Series); VC1/MPEG2/MPEG4 1080p60. Streaming: MPEG-DASH (recommended), HLS, Smooth Streaming (inbox only). Detect capability via `ProtectionCapabilities.IsTypeSupported(..., "com.microsoft.playready.hardware")`.
+
+**Q103. What are SUA and MUA?**
+Xbox's two UWP user models: **Single-User Apps** relaunch on account switch with per-user data; **Multi-User Apps** run under a generic account with shared data and survive account switches. Choose deliberately for launcher-class apps (application-architecture doc).
+
+**Q104. Why does my package version's 4th digit change after install?**
+Xbox rewrites the revision component with a device-specific value (e.g. `1.0.0.0` → `1.0.0.6`). Identify builds with the first three components; the `0.1.${run}.0` scheme is compatible.
+
+**Q105. Can I build x86 UWP for Xbox?**
+No — "Xbox no longer supports x86 app development or x86 app submissions" (Xbox FAQ). x64 only.
+
+**Q106. Why is there a mouse cursor in my app, and why is everything 200% size?**
+Xbox UWP enables **mouse mode by default** and auto-scales UWP apps to **200%**. Turn mouse mode off in your UX, respect TV safe margins, and disable layout scaling (`ApplicationViewScaling::TrySetDisableLayoutScaling(true)`, landmine #35).

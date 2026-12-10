@@ -137,6 +137,7 @@
         41,
         44,
         45,
+        48,
         60,
         63,
         66,
@@ -467,7 +468,7 @@
     },
     {
       "id": 17,
-      "title": "SDL3 WASAPI deadlocks forever — use native XAudio2 2.9",
+      "title": "SDL3 WASAPI deadlocks forever \u2014 use native XAudio2 2.9",
       "primary": "audio",
       "tags": [
         "wasapi"
@@ -488,7 +489,7 @@
     },
     {
       "id": 19,
-      "title": "FolderPicker unreliable — built-in 10-foot USB folder browser",
+      "title": "FolderPicker unreliable \u2014 built-in 10-foot USB folder browser",
       "primary": "input",
       "tags": [
         "ui",
@@ -520,7 +521,7 @@
     },
     {
       "id": 22,
-      "title": "DRED empty on arden + overhead — keep OFF, own submit ring",
+      "title": "DRED empty on arden + overhead \u2014 keep OFF, own submit ring",
       "primary": "d3d12",
       "tags": [
         "diagnostics"
@@ -541,7 +542,7 @@
     },
     {
       "id": 24,
-      "title": "CreateCommittedResource hitches — Placed Resource pools (35x faster)",
+      "title": "CreateCommittedResource hitches \u2014 Placed Resource pools (35x faster)",
       "primary": "d3d12",
       "tags": [
         "perf",
@@ -617,7 +618,7 @@
     },
     {
       "id": 31,
-      "title": "LocalState (Q:) limited space — big caches on USB (E:)",
+      "title": "LocalState (Q:) limited space \u2014 big caches on USB (E:)",
       "primary": "fs",
       "tags": [
         "storage"
@@ -637,7 +638,7 @@
     },
     {
       "id": 33,
-      "title": "App/Game Mode resets on reinstall — enable Dev Home game toggle",
+      "title": "App/Game Mode resets on reinstall \u2014 enable Dev Home game toggle",
       "primary": "core",
       "tags": [
         "game-mode"
@@ -669,7 +670,7 @@
     },
     {
       "id": 36,
-      "title": "WebView2 never receives Gamepad API input — native 60 Hz bridge",
+      "title": "WebView2 never receives Gamepad API input \u2014 native 60 Hz bridge",
       "primary": "webview2",
       "tags": [
         "input"
@@ -689,7 +690,7 @@
     },
     {
       "id": 38,
-      "title": "Tiny CreateCommittedResource wastes 64 KiB each — sub-allocate",
+      "title": "Tiny CreateCommittedResource wastes 64 KiB each \u2014 sub-allocate",
       "primary": "d3d12",
       "tags": [
         "perf",
@@ -732,7 +733,7 @@
     },
     {
       "id": 42,
-      "title": "R11G11B10_FLOAT NaN/Inf bloom corruption — sanitize outputs",
+      "title": "R11G11B10_FLOAT NaN/Inf bloom corruption \u2014 sanitize outputs",
       "primary": "d3d12",
       "tags": [
         "hdr"
@@ -742,7 +743,7 @@
     },
     {
       "id": 43,
-      "title": "No native ASTC — GPU transcode to BC3",
+      "title": "No native ASTC \u2014 GPU transcode to BC3",
       "primary": "d3d12",
       "tags": [
         "textures"
@@ -794,7 +795,7 @@
     },
     {
       "id": 48,
-      "title": "GetModuleHandle forbidden — walk PEB->Ldr module list",
+      "title": "GetModuleHandle forbidden \u2014 walk PEB->Ldr module list",
       "primary": "core",
       "tags": [
         "imports"
@@ -875,7 +876,7 @@
     },
     {
       "id": 56,
-      "title": "DirectWrite 0x8007067D on packaged fonts — in-memory streams",
+      "title": "DirectWrite 0x8007067D on packaged fonts \u2014 in-memory streams",
       "primary": "fonts",
       "tags": [
         "directwrite"
