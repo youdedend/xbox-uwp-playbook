@@ -55,6 +55,15 @@ RetroArch ships a shortcut straight to it
 Launcher::LaunchUriAsync(Uri(L"ms-settings:privacy-broadfilesystemaccess"));
 ```
 
+> **Docs-vs-reality caution (conflict C1, `learn-uwp-xbox-deep-dive.md`):** Microsoft's
+> [UWP features not supported on Xbox](https://learn.microsoft.com/en-us/uwp/extension-sdks/uwp-limitations-on-xbox)
+> page (last updated 2021) lists `broadFileSystemAccess` as **not supported on Xbox**,
+> while the shipping manifests above declare it and cite it as required for
+> `FindFirstFileExFromAppW`/`GetLogicalDrives` on Xbox Dev Mode. Keep declaring it
+> (harmless, shipping evidence), but make `removableStorage` + `...FromApp` APIs the
+> load-bearing path and **verify on hardware** which capability actually gates your
+> access pattern.
+
 ## The three strategies
 
 ### 1. `runFullTrust` — plain Win32 works

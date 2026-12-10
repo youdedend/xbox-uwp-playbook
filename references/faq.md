@@ -71,7 +71,7 @@ Landmine #32: evict cold textures → split large uploads → retry after evicti
 ## 3. Filesystem & Storage
 
 **Q21. What API do I use to read/write files?**
-`<fileapifromapp.h>`: `CreateFile2FromAppW`, `FindFirstFileExFromAppW`, etc., with `broadFileSystemAccess`. **Never** WinRT `StorageFolder` for drive traversal on Xbox (SKILL §3, `references/filesystem.md`).
+`<fileapifromapp.h>`: `CreateFile2FromAppW`, `FindFirstFileExFromAppW`, etc., with `removableStorage` (+ `broadFileSystemAccess` as shipping ports declare it — but MS's [limitations page](https://learn.microsoft.com/en-us/uwp/extension-sdks/uwp-limitations-on-xbox) lists it as unsupported on Xbox; conflict C1 in `references/learn-uwp-xbox-deep-dive.md`). **Never** WinRT `StorageFolder` for drive traversal on Xbox (SKILL §3, `references/filesystem.md`).
 
 **Q22. What is `D:\DevelopmentFiles` and why scan it?**
 Internal dev storage the Xbox folder picker hides but apps may read directly. Auto-scan it (up to 3 levels) in addition to USB — `KytyPS5`, `gow3_xbox` (SKILL §3).
@@ -322,3 +322,71 @@ Say so explicitly — never fabricate `SraKmd_arden`/AppContainer behavior. Sear
 
 **Q97. Where are the canonical external resources (official docs, samples, community guides)?**
 `references/community-resources.md` — the curated map: Microsoft's `windows-dev-docs` Xbox tree, the system-resources/Capability/URI-activation docs, walbourn's DirectX-and-UWP blog, `Xbox-ATG-Samples`, `DirectXTK12` DeviceResources, the wiki.sternx.dev setup guides, the SirMangler Xenia Canary UWP build recipe, and community-recommended fundamentals tracks. Cross-referenced to the playbook section each one strengthens.
+
+## 15. Official Microsoft Learn Facts (deep-research pass, `references/learn-uwp-xbox-deep-dive.md`)
+
+**Q98. What are the official memory/CPU/GPU budgets?**
+**App Mode:** 1 GB foreground (**128 MB background**), share of 2–4 CPU cores, share of **45% of the GPU**. **Game Mode:** 5 GB, **4 exclusive + 2 shared CPU cores**, full GPU cycles, D3D12 at HW FL 11.0 (system-resources doc). An era-specific caveat from Unity staff: full GPU "only applies with Game Mode AND DirectX 12" — verify GPU budget for D3D11 lanes on Series hardware (conflict C4 in the deep-dive).
+
+**Q99. Is there a memory tier beyond Game Mode's 5 GB?**
+For media apps, yes: the `hevcPlayback` manifest capability allocates **3.25 GB** for 4K/HEVC playback apps — but the app can no longer run simultaneously with games (mutual suspend/close) and must choose between background music and 4K video (hevc-xbox doc). HEVC-enabled apps also get Xbox-only `extendedMemory` telemetry (graphics partition info on Series S|X).
+
+**Q100. Which UWP APIs are unsupported on Xbox?**
+A long official list (all callable, all fail gracefully): `broadFileSystemAccess` (conflict C1 — see Q21), FolderPicker (official backing for landmine #19), HumanInterfaceDevice APIs (Q51 nuance), Bluetooth, WiFi/WiFiDirect APIs, NFC/proximity, OCR, printing, POS, radios, SMS/VOIP, roaming settings (never sync), tile/badge notifications + `SecondaryTile`, toasts (3 lines only), Share contract, Casting/DialProtocol (conflict C3), `Windows.Graphics.Capture`, Inking, LockScreen, connectivity-info APIs, Cortana `VoiceCommands`, key-credential APIs, and more. Full table: [UWP features not supported on Xbox](https://learn.microsoft.com/en-us/uwp/extension-sdks/uwp-limitations-on-xbox) (last updated 2021 — check against live behavior).
+
+**Q101. Deployment fails with `0x87e10008`. What now?**
+**No user signed in** on the console — sign in and redeploy. Also: Visual Studio must use **Universal (Unencrypted Protocol)** in the Debug tab's Authentication dropdown; ping the console; wired networking deploys fastest (Xbox FAQ).
+
+**Q102. Which DRM and codecs can my media app use?**
+**PlayReady is the only DRM on Xbox** (no Widevine/FairPlay). Codecs: H264 1080p60 High; HEVC 4K60 Main/Main10 (all consoles except the original Xbox One); VP9 4K60 Profile 2 (One X + Series); VC1/MPEG2/MPEG4 1080p60. Streaming: MPEG-DASH (recommended), HLS, Smooth Streaming (inbox only). Detect capability via `ProtectionCapabilities.IsTypeSupported(..., "com.microsoft.playready.hardware")`.
+
+**Q103. What are SUA and MUA?**
+Xbox's two UWP user models: **Single-User Apps** relaunch on account switch with per-user data; **Multi-User Apps** run under a generic account with shared data and survive account switches. Choose deliberately for launcher-class apps (application-architecture doc).
+
+**Q104. Why does my package version's 4th digit change after install?**
+Xbox rewrites the revision component with a device-specific value (e.g. `1.0.0.0` → `1.0.0.6`). Identify builds with the first three components; the `0.1.${run}.0` scheme is compatible.
+
+**Q105. Can I build x86 UWP for Xbox?**
+No — "Xbox no longer supports x86 app development or x86 app submissions" (Xbox FAQ). x64 only.
+
+**Q106. Why is there a mouse cursor in my app, and why is everything 200% size?**
+Xbox UWP enables **mouse mode by default** and auto-scales UWP apps to **200%**. Turn mouse mode off in your UX, respect TV safe margins, and disable layout scaling (`ApplicationViewScaling::TrySetDisableLayoutScaling(true)`, landmine #35).
+
+**Q107. How do I debug WebView2 content in my Xbox UWP app?**
+Built-in DevTools can't launch inside a store-signed WebView2 UWP app — use Microsoft's official [remote-debugging recipe](https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/remote-debugging-xbox): (1) install the Device Portal root cert (`https://<IP>:11443/config/rootcertificate` → import `rootcertificate.cer` into Trusted Root Certification Authorities, restart Edge); (2) before creating `CoreWebView2`, set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--enable-features=msEdgeDevToolsWdpRemoteDebugging"`; (3) deploy and launch; (4) open `edge://inspect`, connect to `https://<IP>:11443`, inspect the **Edge** entry (deep-dive §2b.1).
+
+**Q108. Can my app capture or pass through the console's HDMI-in port?**
+No. UWP exposes only `HdmiDisplayInformation` (HDMI *output* info); "there is no such api could detect hdmi input, and render it as frame" ([MS Q&A, 2021](https://learn.microsoft.com/en-us/answers/questions/400408/uwp-xbox-app-hdmi-input)). OneGuide-class passthrough is not possible.
+
+**Q109. Should I set `TargetDeviceFamily` to `Windows.Xbox`?**
+No — keep `TargetDeviceFamily Name="Windows.Universal"` (as every template here does). Multiple reports ([2024](https://learn.microsoft.com/en-us/answers/questions/1486803/uwp-using-windows-xbox-target-device-family-app-cr)) show `Windows.Xbox` crashes at startup while `Windows.Universal` runs fine.
+
+**Q110. Can I bring my .NET MAUI / PWA / Electron project to Xbox?**
+**MAUI:** no — "MAUI for Windows is not built on UWP" ([MS Q&A, 2022](https://learn.microsoft.com/en-us/answers/questions/1065727/why-doesnt-the-maui-app-work-on-xbox)); the port classes are UWP .NET/MonoGame or native (matrix §7.2). **PWA:** no standalone PWA — "I've confirmed with the Xbox Team, there is no plan to support PWA on Xbox" ([MS Q&A, 2022](https://learn.microsoft.com/en-us/answers/questions/1032066/does-pwa-support-xbox-development)); the promised WebView2 support shipped, so wrap the PWA in a WebView2 UWP shell (set `navigator.gamepadInputEmulation = 'keyboard'` for controller focus). **Electron/Node:** no — AppContainer kills it (Q22, disqualifier).
+
+**Q111. Where do crash analytics live for a Store-published Xbox app?**
+Partner Center: upload your **symbols** with the `.msixupload` package or crash analytics stay empty; monitor the **Health report**; use the in-app ratings APIs ([partner-center-xbox](https://learn.microsoft.com/en-us/windows/uwp/apps-for-xbox/partner-center-xbox), 2023). Dev-Mode sideloads use `xbox_log_triage.py` instead (SKILL Mode 2).
+
+**Q112. Does a USB mouse / keyboard work in my Xbox UWP app?**
+Not as a general capability. Per Microsoft ([Q&A, 2020](https://learn.microsoft.com/en-us/answers/questions/40325/c-uwp-xbox-how-to-add-mouse-support-on-xbox-in-uwp)): "Xbox only provides keyboard and mouse support for some games or applications" (per-title whitelist) and "Xbox can simulate the mouse through Gamepad … please consider optimizing the operation of Gamepad." The cursor of Q106 is that gamepad-simulated mouse mode. Real mouse/keyboard HID needs Microsoft's **CN** on the signing cert (`DesktopMode_uwp`, matrix UI/input row) — without it, design gamepad-first.
+
+**Q113. VS deploy fails with "MSVSMON.EXE does not appear to be running on the remote computer". What fixes it?**
+Reported fixes, cheapest first ([Q&A 2023–2024](https://learn.microsoft.com/en-us/answers/questions/1414189/(uwp)(xbox)-unable-to-deploy-uwp-to-xbox-series-s)): (1) **type the console's IP address manually** in VS's remote-machine field instead of the auto-populated device name (the reporter's fix); (2) update the Windows SDK to **10.0.22621 (22H2) or newer** — an Xbox-team MS employee: "older versions of the SDK don't deploy well to Xbox"; (3) check the PC firewall for the remote debugger; (4) reboot the Xbox (debug tools failing to start on-console), factory reset last. Also see Q101 (`0x87e10008`, Universal Unencrypted Protocol).
+
+**Q114. How do I build C/C++ dependencies for UWP (vcpkg)?**
+Official vcpkg UWP triplets ([vcpkg docs](https://learn.microsoft.com/en-us/vcpkg/users/platforms/uwp), 2024): `x64-uwp` (community `x64-uwp-static-md`), built with `CMAKE_SYSTEM_NAME=WindowsStore`, `CMAKE_SYSTEM_VERSION=10.0`, `/DWINAPI_FAMILY=WINAPI_FAMILY_APP`, `/DUNICODE /D_UNICODE`, `_WIN32_WINNT=0x0A00`. Use the **`cppwinrt` vcpkg port** instead of the SDK's often-stale headers; `VS_WINRT_COMPONENT` enables `/ZW`. Win32 calls must use the app-partition-safe forms (`CreateFile2`/`...FromApp`, not `CreateFileW` — SKILL §3). x86/arm triplets exist but **x86 is dead on Xbox** (Q105).
+
+**Q115. How do I guarantee every error gets logged from the first build (no retrofits)?**
+Apply the logging contract (`references/logging-and-diagnostics.md`) at build #1: copy `templates/xbox_boot_log.h`, call `BootLog::Get().Open(LocalState)` on **line 1** + `InstallCrashHandlers()` + `XBOX_LOG_STAGE(...)` phase markers; log every failing HRESULT with `XLOG_HR` (silent-failure ban); enable Device Portal **crash dumps** on day one; run the one-time logging smoke test (contract §5). After that, every debugging session is pure retrieval (contract §4 map) — no logging work ever again.
+
+**Q116. My app crashed but the log has nothing useful — where else do errors live?**
+Check, in order (`references/logging-and-diagnostics.md` §4): (1) **Device Portal crash dumps** — enable per-app; `dbghelp`/`MiniDumpWriteDump` cannot run in AppContainer so this is the *only* minidump source; (2) the **last stage marker/FATAL line** — if even that is missing, the process died before handlers (PLM kill / OOM): check the memory lane + suspend events (Q98–Q99); (3) **CI artifacts** — makeappx/signtool/build logs upload on failure (Gate C). Then run `scripts/xbox_log_triage.py` over whatever you pulled. If none of these exist, the logging contract was never applied — do Q115 first.
+
+**Q117. The game I'm porting already has ports on other platforms — should I start from one of those instead of the original source?**
+**Maybe — the skill recommends, never forces.** Survey all versions (Q118), then rank by proven transferable work: a **full recompilation/render-HLE (D3D11/D3D12)** pre-proves the graphics lane; a **source port/reimplementation** pre-proves portability and the build system; a **Switch/Vita-class homebrew port** pre-proves memory discipline and no-JIT habits. Phrase it as an effort delta ("base B solves the graphics lane; remaining ≈ UWP shell + memory clamp"), check the **license first**, and record the team's choice in `PORT_STATE.md`. If they pick the harder base anyway, proceed with full support — re-survey only if that base fails its PC proof twice (`references/port-base-selection.md`).
+
+**Q118. Where do I find all the existing ports of a game?**
+Start with the **Native Ports catalog** — [ports.matheusbrauna.com.br](https://ports.matheusbrauna.com.br/) — 642 unofficial *console games running natively on PC* (source-level/recompilation ports, each with declared project status), filterable by source console (Xbox 360: 217, Xbox: 66, PS2: 60, PS3: 42, N64: 48, Switch: 41…) and by game. Then **PCGamingWiki** (engine/renderer per game), **GitHub topics** `recomp` / `source-port` / `decompilation`, and homebrew databases (Switch homebrew, VitaDB, gamebrew.org) for weak-hardware ports. Wired into intake **Q2f** (`references/port-base-selection.md` §2).
+
+**Q119. My build takes 10+ minutes on every attempt. Why, and how do I iterate faster?**
+Because attempt #2 threw away attempt #1's cache — clean-rebuild habit (`rm -rf build`, `/t:Rebuild`), monolithic commands re-run after a *last-stage* failure, and no timing feedback to notice the waste. Builds are **incremental by default**: fix → re-run the **same** command (`cmake --build .` / `msbuild /m /t:Build` / `ninja`) and expect **5–20%** of full time; if the failure was at pack/sign/audit, re-run **only that stage** (seconds). Keep the caches warm: `build/` tree, sccache (`/Z7` not `/Zi`), `VCPKG_DEFAULT_BINARY_CACHE`; in stateless sandboxes externalize them and record locations in `PORT_STATE.md`. Clean builds are for §5 cases only (toolchain change, PCH weirdness) — even then keep sccache/vcpkg warm. Full protocol: `references/build-iteration-protocol.md`.

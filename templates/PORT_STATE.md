@@ -19,12 +19,14 @@
 - **Entry point:** <!-- SDL_WinRTRunApp | IFrameworkView | XAML App | engine export -->
 - **Signing:** <!-- where the ONE stable .pfx lives (repo path / CI secret) -->
 - **Big storage:** <!-- LocalState | USB E:\ | D:\DevelopmentFiles | Wi-Fi upload -->
+- **Port base decision:** <!-- original source | community port / recomp / homebrew URL — base survey done (Y/N), why this base; recommendations are advisory only (references/port-base-selection.md) -->
+- **Build timings + caches:** <!-- full first build: __ · typical incremental: __ · link-only: __ · caches live at (build tree / SCCACHE_DIR / VCPKG_DEFAULT_BINARY_CACHE): __ — see references/build-iteration-protocol.md -->
 
 ## 3. Gate Status (tick when implemented AND verified — not when "coded")
 
 | Gate | Status | Evidence (CI run / hardware test / commit) |
 |---|---|---|
-| A1 boot log line-1 | ☐ | |
+| A1 boot log line-1 + logging-contract smoke test (`references/logging-and-diagnostics.md` §5) | ☐ | |
 | A2 safe WinRT entry / heap App | ☐ | |
 | A3 Frame 1 before heavy init | ☐ | |
 | A4 compile-time D3D12 #error | ☐ | |

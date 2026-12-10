@@ -4,6 +4,21 @@ The canonical external references behind this playbook, curated from the Xbox UW
 
 ---
 
+## 0. Microsoft Learn Corpus — Deep-Research Digest
+
+- **`references/learn-uwp-xbox-deep-dive.md`** — 2026-12-10 deep pass over the `learn.microsoft.com` "uwp xbox" corpus (walked via `?skip=N` pagination + phrase searches): official resource budgets (App 1 GB/128 MB bg/45% GPU vs Game 5 GB/4+2 cores/full GPU), the `hevcPlayback` 3.25 GB media tier, the full unsupported-API table (incl. official `broadFileSystemAccess`/FolderPicker/HID statements), `0x87e10008` deploy fix, PlayReady-only DRM, SUA/MUA user models, the official WebView2-on-Xbox DevTools recipe, vcpkg UWP triplets, and 5 documented **docs-vs-reality conflicts** (C1–C5) resolved against our hardware landmines. Start here before quoting any Learn page.
+- **[Remote debugging XBOX WebView2 WinUI 2 (UWP) apps](https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/remote-debugging-xbox)** (`MicrosoftDocs/edge-developer`) — the only way to get DevTools into a store-signed WebView2 UWP app on Xbox: Device Portal root cert + `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--enable-features=msEdgeDevToolsWdpRemoteDebugging` + `edge://inspect`.
+- **[vcpkg — UWP platform](https://learn.microsoft.com/en-us/vcpkg/users/platforms/uwp)** (`MicrosoftDocs/vcpkg-docs`) — official `x64-uwp` triplets, `WINAPI_FAMILY_APP`/`_WIN32_WINNT=0x0A00` defines, `cppwinrt` port guidance (how-to in FAQ Q114).
+- **[South Ridge / UWP Experiences samples](https://aka.ms/UWPapps)** — Microsoft's media-playback sample app for desktop/mobile/Xbox (from the App Dev on Xbox series) — starting point for the media lane.
+- **[Port from DirectX 9 to UWP](https://learn.microsoft.com/en-us/windows/uwp/gaming/porting-your-directx-9-game-to-windows-store)** — Microsoft's DX9→DX11/UWP porting walkthroughs for legacy game sources.
+
+## 0b. Port-Base Survey Catalogs (find every version of a game before choosing a base)
+
+- **[Native Ports — console games running natively on PC](https://ports.matheusbrauna.com.br/)** — 642 unofficial source-level/recompilation ports with declared project status, filterable by source console (Xbox 360: 217 · Xbox: 66 · PS2: 60 · PS3: 42 · N64: 48 · Switch: 41…) and game. The primary survey for "does a better base exist?" (advisory framework: `references/port-base-selection.md`).
+- **[PCGamingWiki](https://www.pcgamingwiki.com/)** — per-game engine, renderer API, and version landscape.
+- **GitHub topics** — [`recomp`](https://github.com/topics/recomp), [`source-port`](https://github.com/topics/source-port), [`decompilation`](https://github.com/topics/decompilation) — community ports/reimplementations.
+- **Homebrew databases** — Switch homebrew app stores/DBs, [VitaDB](https://vitadb.rinnegatamante.it/), [GameBrew](https://www.gamebrew.org/) — weak-hardware ports prove memory/no-JIT discipline.
+
 ## 1. Official Microsoft Documentation (windows-dev-docs)
 
 The Xbox UWP conceptual docs live in [`MicrosoftDocs/windows-dev-docs`](https://github.com/MicrosoftDocs/windows-dev-docs) under `uwp/` (the older `uwp`-branch link `.../directx-and-uwp-on-xbox-one-/index.md` circulated in the community has been merged/moved — use the tree below):

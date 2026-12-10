@@ -1,6 +1,6 @@
 ---
 name: xbox-uwp-lab
-description: 'Sourced playbook and engineering reference for porting C/C++ and Rust software (especially PS4/PS5/PS3/PC emulators, static recomps like ps3recomp, and graphical apps) to Xbox Series X|S Developer Mode (UWP). Covers the 5-step wrap-don''t-fork recipe, AppContainer/W^X JIT limits, UWP filesystem (...FromApp APIs, D:\DevelopmentFiles, never StorageFolder), >5,120 MiB memory (64 KiB KernelBase VEH demand-commit, xbox-swap, LZ4-compressed paging), SraKmd_arden D3D12 SM 6.4 hardware limits & guards (G1-G15), D3D11On12 overlays, SDL3-UWP 3.4.20, mesa-uwp 26.2.2+ (26.3.1 latest), dawn-uwp, angle, libuwp, Device Portal REST deploy, fast parallel rolling Pre-release CI (36 CI rules), and 70 verified live Xbox Series S/X hardware landmines. Includes a port-class matrix + 12-question intake that tailor gates and rule subsets to ANY port class (engines: Unity IL2CPP / Godot 3 / GameMaker, .NET/MonoGame, Qt 5.15, WebView2 shells, media players, CLI tools). Three operating modes: START a new port, RESUME an existing port (port-state ledger + resume protocol), and ANSWER questions (96-entry cited FAQ). Triggers: Xbox UWP, Xbox Dev Mode, port to Xbox, UWP emulator, Device Portal, AppContainer, SDL3-uwp, uwp-dep, Rust UWP, VirtualAllocFromApp, broadFileSystemAccess, xbox-swap, KytyPS5, Mesa Dozen, ps3recomp, Unity UWP, Godot UWP, GameMaker UWP, MonoGame, Qt UWP, WebView2 UWP, port class matrix, port intake, resume xbox port, continue port, port status, xbox uwp faq, answer xbox questions, بورت للاكسبوكس، تطويع UWP، إكسبوكس ديف مود.'
+description: 'Sourced playbook and engineering reference for porting C/C++ and Rust software (especially PS4/PS5/PS3/PC emulators, static recomps like ps3recomp, and graphical apps) to Xbox Series X|S Developer Mode (UWP). Covers the 5-step wrap-don''t-fork recipe, AppContainer/W^X JIT limits, UWP filesystem (...FromApp APIs, D:\DevelopmentFiles, never StorageFolder), >5,120 MiB memory (64 KiB KernelBase VEH demand-commit, xbox-swap, LZ4-compressed paging), SraKmd_arden D3D12 SM 6.4 hardware limits & guards (G1-G15), D3D11On12 overlays, SDL3-UWP 3.4.20, mesa-uwp 26.2.2+ (26.3.1 latest), dawn-uwp, angle, libuwp, Device Portal REST deploy, fast parallel rolling Pre-release CI (36 CI rules), and 70 verified live Xbox Series S/X hardware landmines. Includes a port-class matrix + 12-question intake that tailor gates and rule subsets to ANY port class (engines: Unity IL2CPP / Godot 3 / GameMaker, .NET/MonoGame, Qt 5.15, WebView2 shells, media players, CLI tools). Three operating modes: START a new port, RESUME an existing port (port-state ledger + resume protocol), and ANSWER questions (119-entry cited FAQ). Triggers: Xbox UWP, Xbox Dev Mode, port to Xbox, UWP emulator, Device Portal, AppContainer, SDL3-uwp, uwp-dep, Rust UWP, VirtualAllocFromApp, broadFileSystemAccess, xbox-swap, KytyPS5, Mesa Dozen, ps3recomp, Unity UWP, Godot UWP, GameMaker UWP, MonoGame, Qt UWP, WebView2 UWP, port class matrix, port intake, resume xbox port, continue port, port status, xbox uwp faq, answer xbox questions, بورت للاكسبوكس، تطويع UWP، إكسبوكس ديف مود.'
 ---
 # Xbox Dev Mode UWP Porting Lab
 
@@ -18,7 +18,27 @@ Identify your mode BEFORE writing code. This skill is built to be the single mos
 
 **Mode 2 — RESUME / CONTINUE an existing port.** Do NOT restart the recipe. Follow `references/port-state-and-resume.md`: (1) discover state — read `PORT_STATE.md`/`AGENTS.md`/CI/logs and run `scripts/xbox_preflight_audit.py --scorecard` as ground truth over any docs; (2) verify claims (auditor greps, manifest `--check`, signing sanity — landmine #9); (3) if broken, triage via `scripts/xbox_log_triage.py` + `scripts/xbox_deploy.py` log pulls and map failures to `docs/XBOX_LANDMINES.md` before touching source; (4) continue at the first unfinished gate item and update `templates/PORT_STATE.md` in the same commit as every change.
 
-**Mode 3 — ANSWER Xbox UWP / porting questions.** Start with `references/faq.md` (~96 indexed Q&As with citations), then follow its pointers into the deep references and landmine catalog. Always cite (landmine #N or `file`). If the corpus doesn't cover something, say so explicitly and propose a verification spike — never fabricate `SraKmd_arden`/AppContainer behavior.
+**Mode 3 — ANSWER Xbox UWP / porting questions.** Start with `references/faq.md` (~119 indexed Q&As with citations), then follow its pointers into the deep references and landmine catalog. Always cite (landmine #N or `file`). If the corpus doesn't cover something, say so explicitly and propose a verification spike — never fabricate `SraKmd_arden`/AppContainer behavior.
+
+**Mode 3b — STUCK MID-PORT? Problem-first router.** Match what is in front of you, in order:
+
+1. **An error code or exact error string** (`0x87e10008`, `MSVSMON.EXE`, `E_FAIL`, `0x80073CF9`…) → `grep` it through `references/faq.md` first (error-shaped Q titles: Q101, Q113), then `rules.json` `title`/`fix` fields, then `references/ci-uwp-failure-playbook.md` for build/CI errors.
+2. **A crash or boot log** → `python3 scripts/xbox_log_triage.py <log>` (HRESULT + landmine-signature decoder), map hits to `docs/XBOX_LANDMINES.md`. **No log at all?** The logging contract is missing — apply `references/logging-and-diagnostics.md` (Gate A1) first; never debug blind.
+3. **A symptom, no log** → this table:
+
+| Symptom | First stop | Deep dive |
+|---|---|---|
+| Crashes at/just after startup | Gate A below (line-1 boot log, heap-allocate state, Frame 1 first) | FAQ Q109 (TDF `Windows.Xbox` crash); `references/devmode-limitations.md` "Release-build subsystem trap" |
+| Silent / crackling / stalled audio | FAQ Q45/Q47; rules #17 (WASAPI deadlock) & #61 (XAudio2 static link + `CoInitializeEx` on workers) | `references/port-class-matrix.md` audio lane |
+| Killed for memory / OOM | §2 memory split (App 1 GB vs Game 5,120 MiB) + swap lane | FAQ Q98–Q99; `references/xbox-memory-swap-and-io.md` |
+| Black screen / frozen first frame | Gate A (present Frame 1 ≤ ~250 ms watchdog) | G1–G15 (`references/ps4-ps5-recomp-ports.md`); `references/uwp-graphics-and-middleware.md` |
+| Files missing / `Access denied` / empty USB | §3 (never `StorageFolder`; `...FromApp` + ACL probe) | `references/filesystem.md`; rules #19/#70 |
+| Device removed / TDR on pipeline work | §8 #1 (`GetCachedBlob`/`CreatePipelineLibrary` bans) | G1–G15 (`references/ps4-ps5-recomp-ports.md`) |
+| Deploy / signing / CI red | Q101/Q113 + §5 | `references/ci-uwp-failure-playbook.md`; `references/deploy.md` |
+| Gamepad focus / input dead | §9 + `references/xbox-input-haptics-plm.md` | FAQ Q112 (USB mouse whitelist); WebView2 `gamepadInputEmulation` (Q110) |
+| Build always slow / rebuilds everything | `references/build-iteration-protocol.md` (never clean after a failure; stage-aware retries; keep sccache/vcpkg warm) | CI playbook rules 15/22/23 (`/Z7` not `/Zi`, caches) |
+
+4. **Nothing matches** → say "unknown" explicitly, propose a small verification spike (spike template per lane), and write the verified result back into the corpus (FAQ entry or landmine) in the same commit.
 
 ---
 
@@ -27,7 +47,7 @@ Identify your mode BEFORE writing code. This skill is built to be the single mos
 **NEVER ship a v1 Xbox UWP build until BOTH gates below are 100% implemented and verified in CI.** These two gates eliminate >90% of all "crashes on first app open" and "crashes on first game launch" bugs before the MSIX ever touches a console:
 
 ### Gate A — App Startup Survival (Zero Crash Before Frame 1)
-1. **Line-1 write-through boot log:** Open append-only `LocalState\<app>_boot.log` (`CreateFile2FromAppW` + `WriteFile` + `FlushFileBuffers`) on line 1 of `WinMain`/`wWinMain`, wrapped in SEH + `winrt::hresult_error`/`Platform::Exception^` + `std::exception` handlers, BEFORE SDL/D3D12/window init.
+1. **Line-1 write-through boot log:** Open append-only `LocalState\<app>_boot.log` (`CreateFile2FromAppW` + `WriteFile` + `FlushFileBuffers`) on line 1 of `WinMain`/`wWinMain`, wrapped in SEH + `winrt::hresult_error`/`Platform::Exception^` + `std::exception` handlers, BEFORE SDL/D3D12/window init. **Full logging contract from build #1** (`references/logging-and-diagnostics.md`): `XLOG_HR` no-silent-failure discipline, crash handlers, Device Portal crash dumps ON.
 2. **Safe WinRT entry + heap allocation:** Always `winrt::make<T>()` (never stack-allocated `winrt::implements`) or `[Platform::MTAThread]` in C++/CX; heap-allocate `App`/emulator state (`std::make_unique`) to avoid overflowing the 1 MiB UWP main-thread stack.
 3. **Present Frame 1 first:** Activate `CoreWindow` and present Frame 1 **before** any USB scan, asset loading, or shader warming (beats Xbox's ~250 ms PLM activation watchdog).
 4. **Compile-time D3D12 wiring `#error`:** Add `#if defined(<UWP_MACRO>) && !defined(<D3D12_MACRO>) #error ... #endif` so D3D12 factories can never silently compile out.
@@ -98,7 +118,7 @@ Check these **before** assuming a failure is a toolchain or code bug (full citat
 
 Full details: `references/filesystem.md`, `references/xbox-memory-swap-and-io.md`.
 
-- **Never use WinRT `StorageFolder` for arbitrary drive/path traversal on Xbox.** Use `<fileapifromapp.h>` (`CreateFile2FromAppW`, `FindFirstFileExFromAppW`, etc.) with `broadFileSystemAccess` + `removableStorage` + `expandedResources` + `codeGeneration`.
+- **Never use WinRT `StorageFolder` for arbitrary drive/path traversal on Xbox.** Use `<fileapifromapp.h>` (`CreateFile2FromAppW`, `FindFirstFileExFromAppW`, etc.) with `broadFileSystemAccess` + `removableStorage` + `expandedResources` + `codeGeneration`. **Note:** Microsoft's limitations page lists `broadFileSystemAccess` as *unsupported on Xbox* while shipping Dev Mode ports declare it and rely on `removableStorage` + `...FromApp` — never rely on `broadFileSystemAccess` alone (conflict C1 in `references/learn-uwp-xbox-deep-dive.md`).
 - **Internal storage auto-discovery (`KytyPS5`, `gow3_xbox`):** Auto-scan **`D:\DevelopmentFiles`** (up to 3 levels deep) in addition to USB drives (`E:\`) — the Xbox folder picker hides `D:\DevelopmentFiles`, even though apps may read it directly!
 - **Linux-copied USB trap (`devmodewiki`):** NTFS USB drives populated from Linux often lack Xbox `ALL APPLICATION PACKAGES` read ACLs and fail silently; probe writability/readability at startup and alert the user (`xenia-uwp-netplay`, `xb-homebrew-vault`).
 - **Zero-USB transfers (`UWP-Spider-Launcher`, `XStation-UWP`):** Built-in local Wi-Fi HTTP/WebSocket folder receiver lets users upload dumps from a phone/PC browser directly into Xbox storage.
@@ -134,6 +154,7 @@ Details: `references/rust-uwp.md`, `references/spikes-rust.md`.
 ## 7. Port Intake, Class Selection & Spike-First Workflow
 
 0. **Classify the port first.** Run the 12-question intake (`references/port-intake.md`, or `scripts/xbox_port_intake.py` for a tailored `PORT_CHECKLIST.md`) and slice the gates/guard-sets/landmine subsets per class with `references/port-class-matrix.md` (emulator/recomp, SDL/native, engine exports, .NET/MonoGame, Qt, WebView2, media player, CLI tool).
+0b. **Survey the port base (advisory).** If the project has other ports/versions (intake Q2f), check whether a better base exists — a D3D12 recompilation, source port, or homebrew port can pre-prove whole lanes (`references/port-base-selection.md`, `ports.matheusbrauna.com.br`). **Recommend with an effort delta; never force** — record the choice in `PORT_STATE.md` and back it fully.
 1. Prove the environment with ordered spikes (`references/spikes-sdl3.md`, `references/spikes-rust.md`).
 2. Research dossiers: disqualifying questions first (`references/port-class-matrix.md` §7 — e.g. UE5 and Godot 4 have no UWP export, Qt 6 dropped the UWP backend, desktop .NET 5+/Electron can't run in AppContainer) with real `file:line` citations.
 
@@ -206,7 +227,11 @@ Fetch on demand via `get_skill_resources`:
 - `references/port-class-matrix.md` *(NEW — Port-class decision matrix: per-class recipes for emulators/recomps, SDL/native games, engine exports (Unity IL2CPP / Godot 3 / GameMaker), .NET/MonoGame, Qt 5.15, WebView2 shells, media players, CLI tools + graphics backend decision tree + disqualifying questions)*
 - `references/port-intake.md` *(NEW — 12-question port intake: answer before line 1; maps answers to the exact gate/rule slice)*
 - `references/community-resources.md` *(NEW — curated external map: Microsoft windows-dev-docs Xbox tree, system-resources/capability/URI-activation docs, walbourn DirectX-UWP blog, Xbox-ATG-Samples, DirectXTK12 DeviceResources, wiki.sternx.dev guides, SirMangler Xenia Canary UWP build recipe — each mapped to the playbook section it strengthens)*
-- `references/faq.md` *(NEW — ~96 indexed Q&As with citations: Dev Mode basics, memory, filesystem, W^X, graphics, audio, input, networking, PLM, CI/signing, deploy/debug, engines, performance, process — the Mode 3 answer-first index)*
+- `references/learn-uwp-xbox-deep-dive.md` *(NEW — Microsoft Learn corpus digest: official App/Game resource budgets, `hevcPlayback` 3.25 GB media tier, unsupported-API table, `0x87e10008`, PlayReady-only DRM, SUA/MUA, and 5 docs-vs-reality conflicts C1–C5)*
+- `references/logging-and-diagnostics.md` *(NEW — Logging Contract from build #1: four sinks (boot log + crash handlers + Device Portal crash dumps + live tail), `XLOG_HR` silent-failure ban, stage markers, retrieval map, one-time smoke test — never retrofit logging, never chase errors that never hit disk)*
+- `references/port-base-selection.md` *(NEW — Better-Base recommendations (ADVISORY, never forced): survey all existing ports of a game (Native Ports catalog `ports.matheusbrauna.com.br`, PCGamingWiki, GitHub recomp/source-port topics), rank bases by proven transferable work, effort-delta language, non-forced protocol)*
+- `references/build-iteration-protocol.md` *(NEW — never pay 10 minutes twice: a failed build is the best cache — fix → same command (incremental 5–20% of full), stage-aware retries at pack/sign, keep build tree + sccache(`/Z7`) + vcpkg binary cache warm, externalize caches in stateless sandboxes, clean builds only for the §5 cases)*
+- `references/faq.md` *(NEW — ~119 indexed Q&As with citations: Dev Mode basics, memory, filesystem, W^X, graphics, audio, input, networking, PLM, CI/signing, deploy/debug, engines, performance, process, official-Learn facts — the Mode 3 answer-first index)*
 - `references/port-state-and-resume.md` *(NEW — Mode 2 resume protocol: state discovery, claim verification, log-first triage, ledger discipline for continuing an existing port)*
 - `templates/PORT_STATE.md` *(NEW — living per-port ledger: stack decisions, gate status with evidence, landmine mitigations, open problems with exact log lines, hardware test log, next steps)*
 - `scripts/xbox_port_intake.py` *(NEW — zero-dependency automated intake → tailored `PORT_CHECKLIST.md` + `--json` report with class diagnosis, stack recommendation, waivers, landmine checkbox subset (loaded from `rules.json`); `--strict` exits 2 on disqualifiers)*

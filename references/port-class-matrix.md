@@ -18,7 +18,7 @@ Pair it with:
 | **Audio API** | XAudio2 → done. WASAPI / DirectSound / OpenAL / SDL-audio / engine default → **redirect to XAudio2 2.9** (landmines #17, #61). Media Foundation for decode-only pipelines. |
 | **Memory footprint** | ≤ ~1 GiB → App Mode is fine; ≤ 5,120 MiB → Game Mode + `<rescap:Capability Name="expandedResources" />`; **> 5,120 MiB** → `xbox-swap` + LZ4 compressed cache + demand-commit (landmines #31, #32, #37, #64). |
 | **Asset footprint** | MSIX body **≤ 4 GB** (landmine #44, #69). Multi-GB assets live on USB `E:\` / `D:\DevelopmentFiles`, never in the package. `LocalState` (`Q:`) free space is limited (landmine #31). |
-| **UI & input** | ImGui / UWP XAML / engine UI / Qt / WebView2 → the 10-foot rules (SKILL.md §9) apply to all game-ish apps. Mouse/keyboard HID needs Microsoft's CN on the signing cert (`DesktopMode_uwp`); otherwise design gamepad-first. `B` = `BackRequested` for **every** class (landmine #28). |
+| **UI & input** | ImGui / UWP XAML / engine UI / Qt / WebView2 → the 10-foot rules (SKILL.md §9) apply to all game-ish apps. Mouse/keyboard HID needs Microsoft's CN on the signing cert (`DesktopMode_uwp`); otherwise design gamepad-first — USB mouse/keyboard is per-title whitelisted and the default cursor is gamepad-simulated (FAQ Q112). `B` = `BackRequested` for **every** class (landmine #28). |
 
 ---
 
@@ -42,6 +42,8 @@ These are class-independent and are the *minimum* for any Xbox UWP package:
 ## 3. Graphics Backend Decision Tree
 
 Walk this top-down and stop at the first YES:
+
+**Before choosing a lane — does a better BASE exist?** If the game/software already has ports or versions elsewhere (a D3D12 recompilation, a source port, a homebrew port), one of them may pre-prove the hardest lanes. Run the advisory port-base survey (intake Q2f, `references/port-base-selection.md`, `ports.matheusbrauna.com.br`) — **recommend the better base with an effort delta; never force it.**
 
 1. **Does the stack already produce D3D11?** (Unity UWP, GameMaker UWP, MonoGame/Win2D, Qt 5.15 winrt via ANGLE-D3D11, SDL3-UWP default) → **stay on D3D11 FL 11.0** with a `CoreWindow` DXGI swapchain. Apply the **D3D11 guard set** (below), NOT the D3D12 guard list. This dodges most `SraKmd_arden` landmines by construction.
 2. **OpenGL / OpenGL ES source?** → **ANGLE** (`XboxEmulationHub/angle`, GLES 2/3 → D3D11) or **mesa-uwp** WGL (`--uwp`, delayload `user32/gdi32/shell32/version`). Prefer ANGLE when the app only needs GLES2/3; mesa-uwp for desktop-GL coverage.
@@ -107,6 +109,7 @@ Walk this top-down and stop at the first YES:
 ### 5.6 Web-Tech Shells (WebView2; Electron = no)
 - **Verdict:** WebView2 UWP (`Microsoft.Web.WebView2`) is viable for app-style shells; **Electron/Node cannot run in AppContainer** — disqualifying.
 - **Rules:** Gate A + C; WebView2 runtime is inbox on Xbox — still package the right `Microsoft.Web.WebView2` framework dependency in the manifest.
+- **Debugging:** built-in DevTools can't launch inside store-signed UWP apps — use the official `edge://inspect` remote-debug recipe (FAQ Q107, `learn-uwp-xbox-deep-dive.md` §2b.1), and set `navigator.gamepadInputEmulation = 'keyboard'` so the controller drives the page.
 - **Class gotchas:** **WebView2 never receives Gamepad API input on Xbox** (landmine #36, `WebView2Feedback#4366`) — poll `Windows.Gaming.Input.Gamepad` natively at 60 Hz and bridge state to JS; no Node APIs, no filesystem from JS (bridge via `postMessage` → `...FromApp` calls); heavy Chromium shells need the memory lane.
 
 ### 5.7 Media Players (libmpv / ffmpeg / VLC-class)
@@ -114,6 +117,7 @@ Walk this top-down and stop at the first YES:
 - **Stack:** ffmpeg winrt-compatible build (no `LoadLibrary`/registry/GDI assumptions) + **Media Foundation / `ID3D11VideoDevice`** hardware decode; libmpv with a D3D11 render context; audio through XAudio2.
 - **Rules:** Gate A + C; large media files **never** in MSIX (landmine #44) — USB `E:\` / `D:\DevelopmentFiles` with the writable-ACL probe; big read buffers on the async I/O pattern (landmines #5, #63).
 - **Class gotchas:** WASAPI-based players deadlock (landmine #17); DXVA2 desktop decode paths don't exist — use D3D11 Video; HDR output needs the HDR10 path (`references/xbox-hdr-vrr-framepacing.md`); landmine #50 sRGB view for correct color.
+- **4K/HEVC lane (official, `references/learn-uwp-xbox-deep-dive.md` §2):** the `hevcPlayback` capability grants **3.25 GB** memory for 4K playback apps but forbids running simultaneously with games and forces a background-music-vs-4K choice. Switch display modes via `HdmiDisplayInformation` before playback and **restore the default SDR mode after** (UI text breaks in HDR modes); 60 Hz modes only — **120 Hz is unsupported for media playback**; set `MF_MT_DECODER_USE_MAX_RESOLUTION=TRUE`, `MF_MT_DECODER_MAX_DPB_COUNT=3` on custom sources. **PlayReady is the only DRM** (no Widevine/FairPlay); codec matrix + `ProtectionCapabilities.IsTypeSupported` detection in FAQ Q102. **HDMI-in capture/passthrough is impossible** (output-info only — FAQ Q108).
 
 ### 5.8 CLI Tools & Utilities
 - **Verdict:** viable, but "console" must be reimagined.
