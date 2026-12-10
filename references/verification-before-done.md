@@ -6,6 +6,9 @@
 
 ## The gate function (before ANY status claim)
 
+0. **KNOW THE BINARY** — confirm which build is actually deployed before trusting
+   source analysis: unique log strings date the build (bracket the commit range by
+   when each string first appeared). HEAD may contain code that console has never run.
 1. **IDENTIFY** — what single command/observation proves this claim?
 2. **RUN it fresh** — this session, full output, deployed context where it matters.
    The Visual Studio debugger disables memory and lifecycle limits (FAQ Q120) —
