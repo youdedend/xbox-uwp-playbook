@@ -416,3 +416,6 @@ Yes, two official paths (`learn-uwp-xbox-full-tree-audit.md` §3): system GameDV
 
 **Q127. Background audio + long-running background work — what are the rules?**
 Add `backgroundMediaPlayback` (**`uap3:Capability`**) for single-process bg audio (non-`MediaPlayer` engines must integrate SMTC manually); stay under the 128 MB bg limit (Q120's 2-second rule applies). `ExtendedExecutionSession`: only one at a time (second → `0x8007139F`), revocable anytime, `ExtendedExecutionForegroundSession` is not Store-usable, and **Xbox enters Connected Standby after 1 hour** by default. Games in background get suspended/terminated — only "concurrent" apps (bg-music class) keep the 128 MB lane.
+
+**Q128. My agent (or I) say "it works" but give no proof. How do I force verification?**
+Apply **§0b Verification Before Done** — the iron law: *no completion claims without fresh verification evidence*. Before any status claim: identify the proving command → run it fresh (deployed where it matters — the debugger disables memory/lifecycle limits, Q120) → read exit codes and log markers → match to the claim → cite the evidence in the report/`PORT_STATE.md`. Claim→evidence table: `references/verification-before-done.md`. If the evidence doesn't confirm it, state the actual status — never the hoped-for one.

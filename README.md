@@ -1,5 +1,9 @@
 # Xbox Series X|S Dev Mode (UWP) Engineering Playbook & AI Skill
 
+> **Corpus verified 2026-12-09:** 25/25 citations re-verified verbatim against primary sources · 0 dangling paths / FAQ / landmine / G-IDs · 0 orphaned references (`scripts/corpus_integrity_check.py`) · full battery green. Evidence: [`SKILL_TEST_REPORT.md`](SKILL_TEST_REPORT.md).
+
+**Install** (any agent host): `git clone https://github.com/youdedend/xbox-uwp-playbook` and point the agent at `SKILL.md` (or drop the repo into your skills directory). Zero dependencies — Python 3 stdlib for the tooling.
+
 A living, hardware-verified engineering reference and AI coding-agent skill for porting **any C/C++/Rust/C# software** — PS4/PS5/PS3/PC emulators, static recompilations, engine exports (Unity IL2CPP / Godot 3 / GameMaker), SDL/native games, .NET/MonoGame apps, Qt apps, WebView2 shells, media players, and tools — to **Xbox Series X|S Developer Mode (UWP)**.
 
 Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox-uwp-lab), enriched with patterns mined from **22 shipping 2025–2026 Xbox UWP repositories**, and battle-tested on real **Xbox Series S** hardware across active ports (`BloodborneXbox`, `GR2TOXBOX`, `P.T.Xbox`, `DemonSoulsXbox`).
