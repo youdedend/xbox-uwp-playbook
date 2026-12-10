@@ -2,7 +2,7 @@
 
 A deep-read digest of the Microsoft Learn UWP-on-Xbox documentation set (the `learn.microsoft.com` search for "uwp xbox" and its top-ranked pages), extracted for this playbook. Every fact is attributed to its page with the page's own **last-updated** date where shown — much of this corpus is 2021–2022 vintage and must be read against our live-hardware evidence (the 70 landmines).
 
-**Research method (search pagination note):** the Learn search UI paginates client-side — `?page=2` returns the same first page and the RSS endpoint is shallow. The productive routes are: (1) `fetch_page` deep-reads of each doc page (with chunk paging), (2) targeted phrase searches per sub-topic, (3) the docs' own GitHub sources which are fully cloneable — [`MicrosoftDocs/windows-dev-docs`](https://github.com/MicrosoftDocs/windows-dev-docs) (`uwp/apps-for-xbox/*`) and [`MicrosoftDocs/winrt-related`](https://github.com/MicrosoftDocs/winrt-related) (`uwp-limitations-on-xbox.md`) — the exhaustiveness path.
+**Research method (search pagination — CORRECTED):** the Learn search UI paginates via the **`skip=N` query parameter** (`?skip=10`, `?skip=20`, … — 10 results per page). An earlier claim that pagination was dead came from probing `?page=2`, which is not the parameter the UI uses. Walking `skip=0…50` works and is the primary route; it is complemented by (2) targeted phrase searches per sub-topic, and (3) the docs' own GitHub sources which are fully cloneable — [`MicrosoftDocs/windows-dev-docs`](https://github.com/MicrosoftDocs/windows-dev-docs) (`uwp/apps-for-xbox/*`), [`MicrosoftDocs/winrt-related`](https://github.com/MicrosoftDocs/winrt-related) (`uwp-limitations-on-xbox.md`), [`MicrosoftDocs/edge-developer`](https://github.com/MicrosoftDocs/edge-developer) (`microsoft-edge/webview2/how-to/remote-debugging-xbox.md`), [`MicrosoftDocs/vcpkg-docs`](https://github.com/MicrosoftDocs/vcpkg-docs) — the exhaustiveness path. Past `skip≈50` the results degrade into generic API-namespace pages and hardware service guides; the Xbox-specific trail effectively ends there.
 
 ---
 
@@ -19,6 +19,11 @@ A deep-read digest of the Microsoft Learn UWP-on-Xbox documentation set (the `le
 | [FAQ — UWP applications (Xbox)](https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/frequently-asked-questions) | 2026-01-14 | ★★ deploy errors, mode detection |
 | [Game technologies for UWP apps](https://learn.microsoft.com/en-us/windows/uwp/gaming/game-development-platform-guide) | 2022-10-20 | ★ templates, input, Live/ID@Xbox |
 | Microsoft Q&A — UWP deprecation/Unreal threads | 2025 | ★ Store-status confirmations |
+| [Remote debugging XBOX WebView2 WinUI 2 (UWP) apps](https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/remote-debugging-xbox) | — | ★★★ official WebView2-on-Xbox DevTools procedure (pagination walk) |
+| [vcpkg — Universal Windows Platform](https://learn.microsoft.com/en-us/vcpkg/users/platforms/uwp) | 2024-09-03 | ★★ official UWP triplets + compile defines (pagination walk) |
+| [PlayReady on Xbox](https://learn.microsoft.com/en-us/playready/overview/playready-on-xbox) | 2021-05-03 | ★ pointer chain to PlayReady DRM + "Developing Applications using PlayReady on Windows, Xbox" |
+| [Setting up your Partner Center account](https://learn.microsoft.com/en-us/windows/uwp/apps-for-xbox/partner-center-xbox) | 2023-08-31 | ★ Store lane: account types, symbols upload → crash analytics |
+| Microsoft Q&A — TDF/HDMI/MAUI/suspend threads (see §2.11) | 2020–2024 | ★★ concrete "can't do" and crash facts |
 
 ## 2. NEW Official Facts (not previously in the corpus)
 
@@ -39,6 +44,23 @@ A deep-read digest of the Microsoft Learn UWP-on-Xbox documentation set (the `le
 15. **Background audio pattern** (application-architecture): play via C# `MediaPlayer` bridged through `WebView.AddWebAllowedObject` — the WebView's memory can then be disposed when backgrounded (the WebView itself cannot); integrate SMTC for Guide/media-remote control.
 16. **TVHelpers / TVJS** (supported-technologies/FAQ): Microsoft's JS/XAML samples for TV UX (controller auto-navigation, media playback, search) — still a useful 10-foot reference even for native UIs.
 
+## 2b. Pagination Walk Findings (`skip=10` … `skip=50`)
+
+The search's later pages are dominated by Microsoft Q&A threads and video shows, but they surfaced one★★★ official how-to and several hard "can't/crash" facts:
+
+1. **WebView2 on Xbox: official remote-debugging recipe** ([remote-debugging-xbox](https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/remote-debugging-xbox), source `MicrosoftDocs/edge-developer`): built-in DevTools **cannot launch inside a store-signed WebView2 WinUI 2 (UWP) app** — remote debugging is the only path. Procedure: install the Device Portal root cert (`https://<IP>:11443/config/rootcertificate` → `rootcertificate.cer` → import into **Trusted Root Certification Authorities** as Current User → restart Edge); set env var **`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--enable-features=msEdgeDevToolsWdpRemoteDebugging"`** *before* creating the `CoreWebView2` instance / setting `Source` / calling `EnsureCoreWebView2Async`; deploy via Device Portal; open `edge://inspect`, connect to `https://<IP>:11443`, inspect the control listed as **Edge**. The root-cert trick also makes plain HTTPS Device Portal sessions work.
+2. **vcpkg UWP triplets are official** ([vcpkg platforms/uwp](https://learn.microsoft.com/en-us/vcpkg/users/platforms/uwp), 2024): `x64-uwp` (official; `x64-uwp-static-md` community), built with `CMAKE_SYSTEM_NAME=WindowsStore`, `CMAKE_SYSTEM_VERSION=10.0`, `/DWINAPI_FAMILY=WINAPI_FAMILY_APP`, `/DUNICODE /D_UNICODE`; set **`_WIN32_WINNT=0x0A00`**; use the **`cppwinrt` vcpkg port** rather than the SDK's often-outdated headers; `VS_WINRT_COMPONENT` property enables `/ZW` for VS generators. (x86/arm triplets exist but **x86 UWP is dead on Xbox** — Q105.)
+3. **PlayReady doc chain** ([PlayReady on Xbox](https://learn.microsoft.com/en-us/playready/overview/playready-on-xbox), 2021): the Xbox page is a pointer to [PlayReady DRM](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/playready-Client-sdk) and "Developing Applications using PlayReady on Windows, Xbox" — start there for SDK-level DRM work (complements Q102).
+4. **Partner Center for Xbox** ([partner-center-xbox](https://learn.microsoft.com/en-us/windows/uwp/apps-for-xbox/partner-center-xbox), 2023): Store lane only — use a **Business Developer Account**, corporate email for verification, **upload symbols or crash analytics stay empty** (Health report), in-app ratings APIs improve ratings, beta testing via targeted distribution.
+5. **Q&A community signals** (dated; the Q&A UWP tag is officially *desktop-only* — Microsoft staff routinely redirect Xbox questions to the xbox forum, so answers are rare):
+   - **`TargetDeviceFamily Name="Windows.Xbox"` = startup crash** (reported repeatedly, [Q&A Jan 2024](https://learn.microsoft.com/en-us/answers/questions/1486803/uwp-using-windows-xbox-target-device-family-app-cr)): `Windows.Universal` works, `Windows.Xbox` crashes at launch. Keep `Windows.Universal` (as all our templates do).
+   - **HDMI-in is NOT exposed to UWP** ([Q&A May 2021, MS-partner answer](https://learn.microsoft.com/en-us/answers/questions/400408/uwp-xbox-app-hdmi-input)): "UWP only contains `HdmiDisplayInformation` to get current hdmi device info, there is no such api could detect hdmi input, and render it as frame" — no passthrough/capture apps.
+   - **.NET MAUI is not UWP** ([Q&A 2022](https://learn.microsoft.com/en-us/answers/questions/1065727/why-doesnt-the-maui-app-work-on-xbox)): "MAUI for Windows is not built on UWP. WinUI2 supported UWP, but is not used by MAUI" — no MAUI path to Xbox.
+   - **Background input detection** ([Q&A 2023](https://learn.microsoft.com/en-us/answers/questions/1293522/uwp-background-task-for-keypress-in-xbox)): devs point at `extendedBackgroundTaskTime` for long-running background UWP on Xbox — unverified here, treat as a spike lead.
+   - **Series-specific trap reports:** [UWP suspend/resume error on Series X|S (Feb 2024)](https://learn.microsoft.com/en-us/answers/questions/1539189/uwp-on-xbox-suspend-resume-bug); [JS/WebView game stutters every second on Series but not One X (2020)](https://learn.microsoft.com/en-us/answers/questions/186491/(uwp)-game-stutter-every-second-on-xbox-series-whi) — re-test old JS ports on Series early.
+   - **WebView gamepad focus**: set `navigator.gamepadInputEmulation = 'keyboard'` or the controller is dead until the Guide button is pressed ([Q&A 2022](https://learn.microsoft.com/en-us/answers/questions/1046974/(xbox)(uwp)(pwa)-controller-not-navigating-when-co)).
+   - **Context facts:** "Most games on Xbox are written using the Game Development Kit (GDK)" ([Q&A 2023](https://learn.microsoft.com/en-us/answers/questions/1425999/are-xbox-one-only-apps-uwp-apps)); the official gaming getting-started page states UWP games are **no longer accepted in the Xbox Store** (use ID@Xbox) — matches matrix §7.6.
+
 ## 3. Docs-vs-Reality Conflicts (read BOTH sides before acting)
 
 | # | Official doc says | Live evidence says | Resolution |
@@ -50,6 +72,8 @@ A deep-read digest of the Microsoft Learn UWP-on-Xbox documentation set (the `le
 | C5 | HumanInterfaceDevice APIs unsupported (limitations page) | `DesktopMode_uwp` drives native USB mouse with Microsoft's CN cert (SKILL §2) | HID is unsupported for normal certs; the MS-CN path exists but is partner-locked. Gamepad-first remains the rule. |
 
 ## 4. What Changed in the Playbook From This Pass
+
+*(First pass)*: FAQ Q98–Q106; C1 re-scoping in SKILL §3/filesystem.md/Q21; port-class-matrix §5.7 4K/HEVC lane; community-resources §0; rules.json group fix (#48). *(Pagination walk `skip=10…50`)*: method note corrected (`skip=N` works), §2b added (WebView2 DevTools recipe, vcpkg triplets, PlayReady chain, Partner Center, Q&A signals), FAQ Q107–Q111, matrix §5.6 debug line + §5.7 HDMI-in ban, community-resources additions.
 
 - `SKILL.md` §3 + `references/filesystem.md`: `broadFileSystemAccess` re-scoped to desktop-parity (C1).
 - `references/faq.md`: new Q98–Q106 (resource split & 128 MB background tier, `hevcPlayback` 3.25 GB lane, unsupported-API table pointer, `0x87e10008`, PlayReady-only DRM, SUA/MUA, revision-digit, x86-only, mouse-mode default).

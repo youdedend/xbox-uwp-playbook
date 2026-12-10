@@ -351,3 +351,18 @@ No — "Xbox no longer supports x86 app development or x86 app submissions" (Xbo
 
 **Q106. Why is there a mouse cursor in my app, and why is everything 200% size?**
 Xbox UWP enables **mouse mode by default** and auto-scales UWP apps to **200%**. Turn mouse mode off in your UX, respect TV safe margins, and disable layout scaling (`ApplicationViewScaling::TrySetDisableLayoutScaling(true)`, landmine #35).
+
+**Q107. How do I debug WebView2 content in my Xbox UWP app?**
+Built-in DevTools can't launch inside a store-signed WebView2 UWP app — use Microsoft's official [remote-debugging recipe](https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/remote-debugging-xbox): (1) install the Device Portal root cert (`https://<IP>:11443/config/rootcertificate` → import `rootcertificate.cer` into Trusted Root Certification Authorities, restart Edge); (2) before creating `CoreWebView2`, set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--enable-features=msEdgeDevToolsWdpRemoteDebugging"`; (3) deploy and launch; (4) open `edge://inspect`, connect to `https://<IP>:11443`, inspect the **Edge** entry (deep-dive §2b.1).
+
+**Q108. Can my app capture or pass through the console's HDMI-in port?**
+No. UWP exposes only `HdmiDisplayInformation` (HDMI *output* info); "there is no such api could detect hdmi input, and render it as frame" ([MS Q&A, 2021](https://learn.microsoft.com/en-us/answers/questions/400408/uwp-xbox-app-hdmi-input)). OneGuide-class passthrough is not possible.
+
+**Q109. Should I set `TargetDeviceFamily` to `Windows.Xbox`?**
+No — keep `TargetDeviceFamily Name="Windows.Universal"` (as every template here does). Multiple reports ([2024](https://learn.microsoft.com/en-us/answers/questions/1486803/uwp-using-windows-xbox-target-device-family-app-cr)) show `Windows.Xbox` crashes at startup while `Windows.Universal` runs fine.
+
+**Q110. Can I bring my .NET MAUI / PWA / Electron project to Xbox?**
+**MAUI:** no — "MAUI for Windows is not built on UWP" ([MS Q&A, 2022](https://learn.microsoft.com/en-us/answers/questions/1065727/why-doesnt-the-maui-app-work-on-xbox)); the port classes are UWP .NET/MonoGame or native (matrix §7.2). **PWA:** only inside a WebView2 UWP shell (set `navigator.gamepadInputEmulation = 'keyboard'` for controller focus — Q&A 2022). **Electron/Node:** no — AppContainer kills it (Q22, disqualifier).
+
+**Q111. Where do crash analytics live for a Store-published Xbox app?**
+Partner Center: upload your **symbols** with the `.msixupload` package or crash analytics stay empty; monitor the **Health report**; use the in-app ratings APIs ([partner-center-xbox](https://learn.microsoft.com/en-us/windows/uwp/apps-for-xbox/partner-center-xbox), 2023). Dev-Mode sideloads use `xbox_log_triage.py` instead (SKILL Mode 2).
