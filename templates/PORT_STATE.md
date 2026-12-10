@@ -24,7 +24,7 @@
 
 | Gate | Status | Evidence (CI run / hardware test / commit) |
 |---|---|---|
-| A1 boot log line-1 | ☐ | |
+| A1 boot log line-1 + logging-contract smoke test (`references/logging-and-diagnostics.md` §5) | ☐ | |
 | A2 safe WinRT entry / heap App | ☐ | |
 | A3 Frame 1 before heavy init | ☐ | |
 | A4 compile-time D3D12 #error | ☐ | |

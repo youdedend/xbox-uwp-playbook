@@ -18,7 +18,7 @@
         {
           "id": "A1",
           "title": "Line-1 write-through boot log",
-          "summary": "Append-only LocalState\\<app>_boot.log via CreateFile2FromAppW+WriteFile+FlushFileBuffers on line 1 of WinMain with SEH/WinRT/C++ handlers."
+          "summary": "Append-only LocalState\\<app>_boot.log via CreateFile2FromAppW+WriteFile+FlushFileBuffers on line 1 of WinMain with SEH/WinRT/C++ handlers. Full logging contract from build #1 (references/logging-and-diagnostics.md): XLOG_HR no-silent-failure discipline, crash handlers, Device Portal crash dumps ON."
         },
         {
           "id": "A2",

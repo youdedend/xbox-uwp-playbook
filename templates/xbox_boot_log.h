@@ -6,6 +6,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <exception>
+#include <new>
 #include <string>
 
 #if defined(_WIN32)
@@ -86,6 +89,51 @@ public:
         WriteLine(buf);
     }
 
+    // ---- Diagnostics contract (references/logging-and-diagnostics.md) ----
+    // Mark progress so every fatal line says WHERE it died: XBOX_LOG_STAGE("d3d12-device");
+    void SetStage(const char* stage) noexcept { m_stage = stage ? stage : "unknown"; }
+    const char* Stage() const noexcept { return m_stage ? m_stage : "unknown"; }
+
+    // Silent-failure ban: log EVERY failing HRESULT before returning/ignoring it.
+    void LogHr(const char* fn, int line, long hr) noexcept {
+        if (hr >= 0) return;
+        char buf[256];
+        std::snprintf(buf, sizeof(buf), "HR %s:%d hr=0x%08lX stage=%s",
+                      fn ? fn : "?", line, static_cast<unsigned long>(hr), Stage());
+        WriteLine(buf);
+    }
+
+    void Fatal(const char* what, unsigned long code) noexcept {
+        char buf[256];
+        std::snprintf(buf, sizeof(buf), "FATAL %s: code=0x%08lX stage=%s",
+                      what ? what : "unknown", code, Stage());
+        WriteLine(buf);
+        Close();
+    }
+
+    // One call after BootLog::Open(): terminate / invalid-parameter / purecall /
+    // allocation-failure handlers. dbghelp/minidumps are NOT loadable in AppContainer —
+    // enable Device Portal crash-dump collection as the post-mortem backstop.
+    void InstallCrashHandlers() noexcept {
+        std::set_terminate([]() { BootLog::Get().Fatal("std::terminate (uncaught exception)", 0); std::abort(); });
+        std::set_new_handler([]() { BootLog::Get().Fatal("operator new failed (out of memory)", 0); throw std::bad_alloc(); });
+#if defined(_MSC_VER)
+        _set_purecall_handler([]() { BootLog::Get().Fatal("purecall", 0); std::abort(); });
+        _set_invalid_parameter_handler([](const wchar_t*, const wchar_t*, const wchar_t*, unsigned int, uintptr_t) {
+            BootLog::Get().Fatal("invalid_parameter (CRT)", 0); std::abort();
+        });
+#endif
+        // If the UWP API partition rejects this at link time, drop it — the handlers
+        // above + the SEH catcher + Device Portal crash dumps remain the backstop.
+        SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* ep) -> LONG {
+            BootLog::Get().WriteException(
+                BootLog::Get().Stage(),
+                ep && ep->ExceptionRecord ? ep->ExceptionRecord->ExceptionCode : 0,
+                ep && ep->ExceptionRecord ? ep->ExceptionRecord->ExceptionAddress : nullptr);
+            return EXCEPTION_CONTINUE_SEARCH;
+        });
+    }
+
     void Close() noexcept {
         if (m_file != INVALID_HANDLE_VALUE) {
             FlushFileBuffers(m_file);
@@ -96,7 +144,14 @@ public:
 
 private:
     HANDLE m_file = INVALID_HANDLE_VALUE;
+    const char* m_stage = "pre-main";
 };
 
 } // namespace xbox::boot
+
+// Convenience macros — use these everywhere; they make "forgot to log" impossible.
+#define XBOX_LOG_STAGE(name) ::xbox::boot::BootLog::Get().SetStage(name)
+#define XLOG(msg)            ::xbox::boot::BootLog::Get().WriteLine(msg)
+#define XLOG_HR(expr)        do { const long _xlog_hr_ = (long)(expr); \
+                                  ::xbox::boot::BootLog::Get().LogHr(__FUNCTION__, __LINE__, _xlog_hr_); } while (0)
 #endif
