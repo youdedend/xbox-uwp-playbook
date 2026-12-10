@@ -13,6 +13,9 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 | [`SKILL.md`](SKILL.md) | Full AI agent skill (`xbox-uwp-lab`) — **Section 0: Zero-Crash v1 & First-Launch Pre-Flight Gate**, 5-step port recipe, hard platform limits, and **70 verified live Xbox hardware landmines & superpowers**. |
 | [`references/port-class-matrix.md`](references/port-class-matrix.md) | **Port-Class Decision Matrix** — Tailors the playbook to ANY port: per-class recipes (emulators/recomps, SDL/native games, Unity IL2CPP / Godot 3 / GameMaker, .NET/MonoGame/FNA, Qt 5.15, WebView2 shells, media players, CLI tools), the graphics backend decision tree (D3D11-first → ANGLE → Dozen → dawn → native D3D12), per-class rule applicability table, and disqualifying questions (UE5, Godot 4, Qt 6, Electron, desktop .NET 5+). |
 | [`references/port-intake.md`](references/port-intake.md) | **12-Question Port Intake** — Answer before writing line 1; maps every answer to the exact gate/guard-set/landmine slice that applies. |
+| [`references/faq.md`](references/faq.md) | **Answer-First FAQ (~96 cited Q&As)** — Dev Mode basics & activation, memory, filesystem, W^X/JIT, graphics (D3D11/D3D12/Vulkan/OpenGL), audio, input, networking, PLM/robustness, build/signing/CI, deploy/debug, engines & languages, performance, and process. The Mode 3 index for "answer as much as possible". |
+| [`references/port-state-and-resume.md`](references/port-state-and-resume.md) | **Resume Protocol** — How to continue a half-finished port: state discovery (auditor as ground truth), claim verification, log-first triage to landmine fixes, and ledger discipline. |
+| [`templates/PORT_STATE.md`](templates/PORT_STATE.md) | **Living Port Ledger** — Per-port continuity contract (stack decisions, gate status with evidence, open problems with exact log lines, hardware test log). Read first, update last, every session. |
 | [`docs/XBOX_LANDMINES.md`](docs/XBOX_LANDMINES.md) | Standalone drop-in checklist (Gates A/B/C + 70 Hardware Rules) you can copy straight into any Xbox UWP repo's `docs/` and link from `AGENTS.md` / `CLAUDE.md`. |
 | [`references/ci-uwp-failure-playbook.md`](references/ci-uwp-failure-playbook.md) | **First-Try-Green GitHub Actions UWP CI Playbook** — 36 recurring `makeappx`/`signtool`/`/ZW`/`WINAPI_FAMILY_APP`/DXC/VCLibs/Pre-release CI lessons mined from real runs + shipping Xbox UWP repos. |
 | [`references/xbox-console-ui-design.md`](references/xbox-console-ui-design.md) | **Game-Adaptive 10-Foot Console UI System** — Distilled from `pbakaus/impeccable` + `nextlevelbuilder/ui-ux-pro-max-skill` + shipping Xbox UWP frontends (`ThemeTokens`, TV safe margins, anti-slop bans, real Kenney CC0 Xbox Series `@2x` icons, OFL serif/sans typography, and built-in USB browser). |
@@ -48,6 +51,8 @@ Built on top of [`marcelofrau/xbox-uwp-lab`](https://github.com/marcelofrau/xbox
 ---
 
 ## Using This Repo With Any AI Coding Agent
+
+The skill operates in **three modes** (`SKILL.md`): **START** a new port (intake → class matrix → spikes → gates), **RESUME** an existing port (`references/port-state-and-resume.md` + `templates/PORT_STATE.md` ledger + auditor as ground truth), and **ANSWER** questions (`references/faq.md`, ~96 cited Q&As).
 
 1. **Direct reference:** Point any AI agent to `https://github.com/youdedend/xbox-uwp-playbook` and tell it to read `SKILL.md` and `docs/XBOX_LANDMINES.md` before writing code.
 2. **Drop-in repo guardrail:** Copy `docs/XBOX_LANDMINES.md` into your project's `docs/` folder and add at the top of `AGENTS.md`:
