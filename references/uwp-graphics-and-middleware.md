@@ -1,8 +1,8 @@
 # UWP Graphics & Middleware Stack (SDL3, Mesa, Dawn, ANGLE, uwp-dep)
 
 Verified UWP patches, build flags, and middleware patterns mined from:
-- **`XboxEmulationHub/SDL3-UWP`** (`uwp-3.4.20`, updated 2026-12-06)
-- **`XboxEmulationHub/mesa-uwp`** (`uwp-26.2.2`)
+- **`XboxEmulationHub/SDL3-UWP`** (`uwp-3.4.20`, updated 2026-12-06; latest branch `uwp-3.4.22` / tag `release-uwp-3.4.22-1`)
+- **`XboxEmulationHub/mesa-uwp`** (`uwp-26.2.2` recipe baseline; latest `uwp-26.3.1` — version snapshot verified 2026-12-09)
 - **`XboxEmulationHub/dawn-uwp`** (`uwp-compat`)
 - **`XboxEmulationHub/angle`** (`main`)
 - **`XboxEmulationHub/uwp-dep`** (`basic_essential`)

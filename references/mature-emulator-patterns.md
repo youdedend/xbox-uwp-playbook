@@ -6,6 +6,7 @@ Production-proven UWP patterns mined from:
 - **`XboxEmulationHub/RetroArch`** (`master`, 89★) — Multi-core libretro UWP frontend
 - **`XboxEmulationHub/dusklight-uwp`** (`uwp-compat`, 24★) — Twilight Princess decomp/engine port on UWP
 - **`BBCPrince/xenia-uwp-netplay`** (`Blades-UWP`) — Xbox 360 emulator on UWP with Netplay & Blades UI
+- **`SirMangler/xenia`** (`canary_experimental`, `xenia-canary-uwp` shell) — Xenia Canary UWP; the community's step-by-step build recipe is transcribed in `references/community-resources.md` §5
 
 ---
 

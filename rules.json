@@ -1,0 +1,1031 @@
+{
+  "$schema": "xbox-uwp-playbook/rules-v1",
+  "version": 1,
+  "updated": "2026-12-09",
+  "source": "docs/XBOX_LANDMINES.md",
+  "description": "Machine-readable source of truth for Gates A/B/C and the 70 verified Xbox Series S/X hardware landmines. scripts/xbox_port_intake.py loads this file; agents may filter rules programmatically by primary/tags/severity.",
+  "severity_scale": {
+    "critical": "console-wide crash/freeze, device-removed, or user data loss",
+    "high": "major feature broken, severe perf, or silent misbehavior",
+    "medium": "edge case, tooling, polish, or conditional exposure"
+  },
+  "gates": [
+    {
+      "id": "A",
+      "name": "App Startup Survival (Zero Crash Before Frame 1)",
+      "applicability": "always",
+      "items": [
+        {
+          "id": "A1",
+          "title": "Line-1 write-through boot log",
+          "summary": "Append-only LocalState\\<app>_boot.log via CreateFile2FromAppW+WriteFile+FlushFileBuffers on line 1 of WinMain with SEH/WinRT/C++ handlers."
+        },
+        {
+          "id": "A2",
+          "title": "Safe WinRT entry + heap allocation",
+          "summary": "winrt::make<T>() or [Platform::MTAThread]; heap-allocate App state (1 MiB main-thread stack)."
+        },
+        {
+          "id": "A3",
+          "title": "Present Frame 1 first",
+          "summary": "Activate CoreWindow and present Frame 1 before USB scan/asset load/shader warming (250 ms activation watchdog)."
+        },
+        {
+          "id": "A4",
+          "title": "Compile-time D3D12 wiring #error",
+          "summary": "#if defined(UWP) && !defined(D3D12) #error so factories can never silently compile out."
+        },
+        {
+          "id": "A5",
+          "title": "Startup D3D12 self-test",
+          "summary": "FL 11.0/SM 6.4, non-null pAdapter, 1-dispatch compute + fence round-trip before guest code."
+        },
+        {
+          "id": "A6",
+          "title": "Automated CI binary/import audit",
+          "summary": "Fail CI on desktop VCRUNTIME140.dll imports, forbidden DLLs, or missing packaged DLLs (dxil.dll, SDL3.dll, VCLibs)."
+        },
+        {
+          "id": "A7",
+          "title": "In-place upgrade signing from Build #1",
+          "summary": "ONE stable Dev Mode .pfx (CI secrets preferred) + auto-increment Version 0.1.${run_number}.0."
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "First-Content-Launch Survival (Zero Crash Entering the App's Primary Content)",
+      "applicability": "conditional",
+      "note": "Items 2-3 apply to JIT/dynarec/large-guest-memory ports; item 4 applies to native D3D12/Dozen/dawn lanes (D3D11 lanes use the D3D11 guard set). Slice via rules.json groups + references/port-class-matrix.md.",
+      "items": [
+        {
+          "id": "B1",
+          "title": "Leaf-first CreateDirectories",
+          "summary": "Leaf first; recurse to parent only on ERROR_PATH_NOT_FOUND."
+        },
+        {
+          "id": "B2",
+          "title": "Unit-tested central W^X helper",
+          "summary": "RW -> write -> FlushInstructionCache -> RX; zero PAGE_EXECUTE_READWRITE; host unit test + CI grep."
+        },
+        {
+          "id": "B3",
+          "title": "Unit-tested 5,120 MiB memory clamp",
+          "summary": "Clamp cleanly AND test new_size < old_size and == old_size paths."
+        },
+        {
+          "id": "B4",
+          "title": "Hardwired renderer guard set",
+          "summary": "SraKmd_arden list for D3D12 lanes or the D3D11 guard set (#16/#35/#50/#65) otherwise."
+        },
+        {
+          "id": "B5",
+          "title": "Zero I/O under mutexes",
+          "summary": "Snapshot under mutex, write/rename unlocked; no cross-thread GPU/copy deadlocks."
+        },
+        {
+          "id": "B6",
+          "title": "Auto-scan D:\\DevelopmentFiles + USB",
+          "summary": "Scan both, validate writability before saving caches."
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "name": "First-Try-Green GitHub Actions UWP CI Gate (Zero Wasted Runs)",
+      "applicability": "always",
+      "items": [
+        {
+          "id": "C1",
+          "title": "Manifest staged as AppxManifest.xml",
+          "summary": "Strict XML order Identity->Properties->Dependencies->Resources->Applications->Capabilities; rescap:Capability last."
+        },
+        {
+          "id": "C2",
+          "title": "Explicit x64 SDK tools",
+          "summary": "Explicit ...\\x64\\{makeappx,signtool}.exe, vswhere for dumpbin, signtool /td only with /tr, no PowerShell $LASTEXITCODE swallowing."
+        },
+        {
+          "id": "C3",
+          "title": "Compiler settings",
+          "summary": "/ZW as C++17, NOMINMAX + _CRT_SECURE_NO_WARNINGS, Lua 5.1 -DLUA_ANSI, ImGui/SDL3 guards, HLSL mad() not fma()."
+        },
+        {
+          "id": "C4",
+          "title": "CI hygiene",
+          "summary": "Pin standard actions @v4, no detached shells, strip duplicate PDBs/libs, minimal release zips, Ninja -k 0 + local precheck."
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "core",
+      "label": "Universal core (ALWAYS)",
+      "rules": [
+        1,
+        6,
+        7,
+        8,
+        9,
+        10,
+        20,
+        28,
+        29,
+        33,
+        34,
+        41,
+        44,
+        45,
+        60,
+        63,
+        66,
+        69,
+        70
+      ]
+    },
+    {
+      "id": "wx",
+      "label": "W^X / JIT / guest-code execution",
+      "rules": [
+        3,
+        59,
+        64
+      ]
+    },
+    {
+      "id": "memory",
+      "label": "Large-memory (>1 GiB / guest RAM) lane",
+      "rules": [
+        11,
+        18,
+        30,
+        31,
+        32,
+        37,
+        64
+      ]
+    },
+    {
+      "id": "d3d12",
+      "label": "Native D3D12 (SraKmd_arden) guard list",
+      "rules": [
+        2,
+        4,
+        12,
+        14,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        38,
+        40,
+        42,
+        43,
+        47,
+        51,
+        57,
+        58,
+        62,
+        68
+      ]
+    },
+    {
+      "id": "d3d11",
+      "label": "D3D11 / DXGI simple-lane guard set",
+      "rules": [
+        16,
+        35,
+        50,
+        65
+      ]
+    },
+    {
+      "id": "audio",
+      "label": "Audio (non-XAudio2 sources -> redirect)",
+      "rules": [
+        17,
+        61,
+        13
+      ]
+    },
+    {
+      "id": "threads",
+      "label": "Threads & synchronization",
+      "rules": [
+        5,
+        13,
+        18,
+        30,
+        57,
+        63
+      ]
+    },
+    {
+      "id": "input",
+      "label": "Input & 10-foot UI",
+      "rules": [
+        19,
+        35,
+        50,
+        53,
+        54,
+        58
+      ]
+    },
+    {
+      "id": "fs",
+      "label": "Filesystem & storage",
+      "rules": [
+        6,
+        20,
+        29,
+        31,
+        44,
+        46,
+        60,
+        66
+      ]
+    },
+    {
+      "id": "net",
+      "label": "Networking / phone workflow",
+      "rules": [
+        49
+      ]
+    },
+    {
+      "id": "fonts",
+      "label": "Fonts & text input",
+      "rules": [
+        34,
+        56
+      ]
+    },
+    {
+      "id": "emu",
+      "label": "Emulator / recomp extras",
+      "rules": [
+        15,
+        21,
+        37,
+        52,
+        55,
+        67
+      ]
+    },
+    {
+      "id": "webview2",
+      "label": "WebView2 shell extras",
+      "rules": [
+        36
+      ]
+    },
+    {
+      "id": "crash",
+      "label": "Crash diagnostics (opt-in for test builds)",
+      "rules": [
+        39,
+        46,
+        47,
+        52
+      ]
+    }
+  ],
+  "landmines": [
+    {
+      "id": 1,
+      "title": "C++/WinRT CoreApplication::Run stack fastfail (winrt::make<T>())",
+      "primary": "core",
+      "tags": [
+        "winrt",
+        "startup"
+      ],
+      "severity": "critical",
+      "fix": "Heap-allocate the app via winrt::make<T>() or annotate [Platform::MTAThread]; never pass a stack winrt::implements to CoreApplication::Run."
+    },
+    {
+      "id": 2,
+      "title": "D3D12MA v3 pAdapter & SetResource(nullptr) bugs",
+      "primary": "d3d12",
+      "tags": [
+        "d3d12ma"
+      ],
+      "severity": "critical",
+      "fix": "Pass a non-null pAdapter to D3D12MA::CreateAllocator; two-reference pattern for SetResource; fall back to ALLOCATOR_FLAG_NONE."
+    },
+    {
+      "id": 3,
+      "title": "Post-seal strict W^X write fault (RW -> write -> FLUSH -> RX)",
+      "primary": "wx",
+      "tags": [
+        "jit",
+        "memprotect"
+      ],
+      "severity": "critical",
+      "fix": "Route every post-seal write through the central W^X helper: VirtualProtectFromApp(RW) -> write -> FlushInstructionCache -> VirtualProtectFromApp(RX)."
+    },
+    {
+      "id": 4,
+      "title": "Xbox D3D12 driver (SraKmd_arden) traps (G1-G15)",
+      "primary": "d3d12",
+      "tags": [
+        "sraKmd",
+        "device-removed"
+      ],
+      "severity": "critical",
+      "fix": "No CreateReservedResource on buffers (32 MiB committed slabs), no GetCachedBlob/CreatePipelineLibrary, no RGB32/constant-alpha blend/oversized swapchains/LDS>32KiB; bounded fence waits."
+    },
+    {
+      "id": 5,
+      "title": "No disk I/O under mutexes; no cross-thread GPU/copy deadlocks",
+      "primary": "threads",
+      "tags": [
+        "io",
+        "deadlock"
+      ],
+      "severity": "high",
+      "fix": "Snapshot under mutex, write/rename unlocked; present thread never runs guest copies; copy threads never wait on the GPU thread."
+    },
+    {
+      "id": 6,
+      "title": "AppContainer CreateDirectories ancestor-walk trap (leaf-first)",
+      "primary": "fs",
+      "tags": [
+        "appcontainer"
+      ],
+      "severity": "high",
+      "fix": "Create the leaf directory first; recurse to the parent only on ERROR_PATH_NOT_FOUND."
+    },
+    {
+      "id": 7,
+      "title": "1 MiB UWP main-thread stack & zero-log silent boot death",
+      "primary": "core",
+      "tags": [
+        "startup",
+        "logging"
+      ],
+      "severity": "critical",
+      "fix": "Open a write-through LocalState boot log on line 1 of WinMain with SEH/WinRT/C++ handlers; heap-allocate large structs (1 MiB main-thread stack)."
+    },
+    {
+      "id": 8,
+      "title": "clang-cl + Store CMake traps; VCRUNTIME140_APP audit",
+      "primary": "core",
+      "tags": [
+        "toolchain"
+      ],
+      "severity": "high",
+      "fix": "Place UWP defs outside elseif(MSVC) so clang-cl sees them; no MSVC-only flags to clang-cl; POSIX mkdir/ftruncate shims; verify VCRUNTIME140_APP.dll."
+    },
+    {
+      "id": 9,
+      "title": "In-place MSIX upgrades: stable .pfx + auto-version (never wipe LocalState)",
+      "primary": "core",
+      "tags": [
+        "signing",
+        "msix"
+      ],
+      "severity": "critical",
+      "fix": "One stable Dev Mode .pfx (or CI secret) + auto-incremented version every build; never force-uninstall (wipes LocalState)."
+    },
+    {
+      "id": 10,
+      "title": "Branch hygiene (never branch from stale main)",
+      "primary": "core",
+      "tags": [
+        "process"
+      ],
+      "severity": "medium",
+      "fix": "Fast-forward from the latest verified arena/* branch; verify git log contains all milestone commits before editing."
+    },
+    {
+      "id": 11,
+      "title": "Pre-clamped memory maps: equal-ceiling no-shrink guard",
+      "primary": "memory",
+      "tags": [
+        "guest-memory"
+      ],
+      "severity": "high",
+      "fix": "Guard shrink logic with if (new_size < old_size) and iterator checks so equal-ceiling console clamps never assert."
+    },
+    {
+      "id": 12,
+      "title": "Compile-time D3D12 factory wiring #error guard",
+      "primary": "d3d12",
+      "tags": [
+        "build"
+      ],
+      "severity": "high",
+      "fix": "Pair UWP targets with #if defined(UWP) && !defined(D3D12) #error so D3D12 factories can never silently compile out."
+    },
+    {
+      "id": 13,
+      "title": "Xbox threading & audio timing (core pinning, sleep-early-yield)",
+      "primary": "threads",
+      "tags": [
+        "audio",
+        "timing"
+      ],
+      "severity": "high",
+      "fix": "Pin the GPU thread to its own core; guest sleeps >=2 ticks sleep 1 tick early then yield; never spawn threads inside APCs."
+    },
+    {
+      "id": 14,
+      "title": "Precompile ordering & ubershader caps",
+      "primary": "d3d12",
+      "tags": [
+        "shader",
+        "perf"
+      ],
+      "severity": "medium",
+      "fix": "Precompile the largest pipelines first on the idle GPU core; cap ubershader permutation counts."
+    },
+    {
+      "id": 15,
+      "title": "ATRAC9 16-byte padding & storage hygiene (emulator-specific)",
+      "primary": "emu",
+      "tags": [
+        "audio",
+        "fs"
+      ],
+      "severity": "high",
+      "fix": "Pad ATRAC9 decode buffers +16 bytes; retry transient USB saves up to 2 s; auto-discover D:\\DevelopmentFiles."
+    },
+    {
+      "id": 16,
+      "title": "NEVER ALLOW_TEARING on CoreWindow swapchains (device reset)",
+      "primary": "d3d11",
+      "tags": [
+        "dxgi",
+        "tearing"
+      ],
+      "severity": "critical",
+      "fix": "Never enable ALLOW_TEARING on CoreWindow swapchains; toggle VSync via Present(sync_interval, 0) only."
+    },
+    {
+      "id": 17,
+      "title": "SDL3 WASAPI deadlocks forever — use native XAudio2 2.9",
+      "primary": "audio",
+      "tags": [
+        "wasapi"
+      ],
+      "severity": "critical",
+      "fix": "Route audio through XAudio2 2.9 (xaudio2.lib); WASAPI deadlocks forever on Xbox UWP."
+    },
+    {
+      "id": 18,
+      "title": "Uncapped guest threads lock the whole console (reserve 2 cores)",
+      "primary": "threads",
+      "tags": [
+        "affinity",
+        "console-freeze"
+      ],
+      "severity": "critical",
+      "fix": "Reserve 2 cores for OS/UI/watchdog; cap guest pools <=4 cores on Series S; never block the watchdog on USB FlushFileBuffers."
+    },
+    {
+      "id": 19,
+      "title": "FolderPicker unreliable — built-in 10-foot USB folder browser",
+      "primary": "input",
+      "tags": [
+        "ui",
+        "storage"
+      ],
+      "severity": "high",
+      "fix": "Replace FolderPicker with a built-in 10-foot USB folder browser (FindFirstFileExFromAppW); persist the choice atomically."
+    },
+    {
+      "id": 20,
+      "title": "Device Portal 0-byte/locked log downloads (FILE_SHARE_* + flush)",
+      "primary": "core",
+      "tags": [
+        "logging",
+        "device-portal"
+      ],
+      "severity": "high",
+      "fix": "Open logs with FILE_SHARE_READ|WRITE|DELETE and flush per line so Device Portal can download them live."
+    },
+    {
+      "id": 21,
+      "title": "boost::icl::interval_set::size() is byte cardinality (14 TB bad_alloc)",
+      "primary": "emu",
+      "tags": [
+        "memory"
+      ],
+      "severity": "high",
+      "fix": "boost::icl interval_set::size() is byte cardinality; use iterative_size()/separate_interval_set for huge guest regions."
+    },
+    {
+      "id": 22,
+      "title": "DRED empty on arden + overhead — keep OFF, own submit ring",
+      "primary": "d3d12",
+      "tags": [
+        "diagnostics"
+      ],
+      "severity": "medium",
+      "fix": "Keep DRED off (empty on arden + overhead); maintain a 128-entry CPU submit ring for hang diagnosis."
+    },
+    {
+      "id": 23,
+      "title": "Destroying D3D12 objects after DEVICE_REMOVED crashes in umd12ddi",
+      "primary": "d3d12",
+      "tags": [
+        "device-removed",
+        "crash"
+      ],
+      "severity": "critical",
+      "fix": "After DEVICE_REMOVED flush logs and TerminateProcess; never run D3D12 destructors; never treat UINT64_MAX as completed retirement."
+    },
+    {
+      "id": 24,
+      "title": "CreateCommittedResource hitches — Placed Resource pools (35x faster)",
+      "primary": "d3d12",
+      "tags": [
+        "perf",
+        "alloc"
+      ],
+      "severity": "high",
+      "fix": "Use CreatePlacedResource in 64 MiB DEFAULT pools instead of per-resource CreateCommittedResource; retire ranges before growing heaps."
+    },
+    {
+      "id": 25,
+      "title": "Lazy RTV/DSV & special SRV creation (-96% view hitch)",
+      "primary": "d3d12",
+      "tags": [
+        "perf",
+        "views"
+      ],
+      "severity": "medium",
+      "fix": "Create RTV/DSV only for attachment views; lazily materialize 3D-as-2D-array SRVs on first shader use."
+    },
+    {
+      "id": 26,
+      "title": "Sampler MaxLOD, unaligned vertex input, PSO tracking after Reset()",
+      "primary": "d3d12",
+      "tags": [
+        "pso",
+        "input-layout"
+      ],
+      "severity": "high",
+      "fix": "Enforce MaxLOD>=MinLOD on samplers; split unaligned vertex attributes; re-set PSO + descriptor heaps after CommandList->Reset()."
+    },
+    {
+      "id": 27,
+      "title": "Mesa spirv_to_dxil NULL-deref & ralloc OOM NULL-deref",
+      "primary": "d3d12",
+      "tags": [
+        "mesa",
+        "crash"
+      ],
+      "severity": "high",
+      "fix": "Pass zero-initialized (never NULL) debug/logger structs to spirv_to_dxil; reclaim retired heaps before shader compilation (ralloc OOM)."
+    },
+    {
+      "id": 28,
+      "title": "B button closes the app unless BackRequested is handled",
+      "primary": "core",
+      "tags": [
+        "input",
+        "navigation"
+      ],
+      "severity": "critical",
+      "fix": "Register SystemNavigationManager::BackRequested and mark Handled(true) or the B button terminates the app."
+    },
+    {
+      "id": 29,
+      "title": "GetFinalPathNameByHandle() empty; no junction checks above LocalState",
+      "primary": "fs",
+      "tags": [
+        "appcontainer"
+      ],
+      "severity": "medium",
+      "fix": "Never rely on GetFinalPathNameByHandle() or reparse/junction checks above LocalState on Xbox."
+    },
+    {
+      "id": 30,
+      "title": "Background shader warm-up workers starve gameplay (cap 1 x IDLE)",
+      "primary": "threads",
+      "tags": [
+        "perf",
+        "shader"
+      ],
+      "severity": "high",
+      "fix": "Cap background shader/asset warm-up to 1 thread at THREAD_PRIORITY_IDLE during gameplay (Dev Mode = 4 cores/8 threads)."
+    },
+    {
+      "id": 31,
+      "title": "LocalState (Q:) limited space — big caches on USB (E:)",
+      "primary": "fs",
+      "tags": [
+        "storage"
+      ],
+      "severity": "high",
+      "fix": "Store heavy caches on the drive with the most free space (USB E:) with fallback to LocalState; LocalState free space is limited."
+    },
+    {
+      "id": 32,
+      "title": "5 GB memory-pressure survival pattern (evict/split/retry/compact)",
+      "primary": "memory",
+      "tags": [
+        "pressure"
+      ],
+      "severity": "high",
+      "fix": "Under pressure: evict cold textures, split uploads, retry after eviction, throttle PSO compiles, HeapCompact()."
+    },
+    {
+      "id": 33,
+      "title": "App/Game Mode resets on reinstall — enable Dev Home game toggle",
+      "primary": "core",
+      "tags": [
+        "game-mode"
+      ],
+      "severity": "critical",
+      "fix": "Enable Dev Home 'Treat UWP apps as games by default' so reinstalls never revert to the 1 GB App Mode cap."
+    },
+    {
+      "id": 34,
+      "title": "Zero-VCLibs static CRT option & CoreTextEditContext OSK",
+      "primary": "core",
+      "tags": [
+        "toolchain",
+        "input"
+      ],
+      "severity": "medium",
+      "fix": "Static CRT (/MT + /NODEFAULTLIB + WindowsApp.lib) drops VCLibs; use CoreTextEditContext + InputPane for text entry."
+    },
+    {
+      "id": 35,
+      "title": "CoreWindow lies 1920x1080; disable 200% layout scaling",
+      "primary": "d3d11",
+      "tags": [
+        "display",
+        "input"
+      ],
+      "severity": "high",
+      "fix": "CoreWindow always lies 1920x1080: query HdmiDisplayInformation / libuwp / SDL3-UWP; disable layout scaling (TrySetDisableLayoutScaling)."
+    },
+    {
+      "id": 36,
+      "title": "WebView2 never receives Gamepad API input — native 60 Hz bridge",
+      "primary": "webview2",
+      "tags": [
+        "input"
+      ],
+      "severity": "high",
+      "fix": "WebView2 never receives Gamepad API input: poll Windows.Gaming.Input natively and bridge state to JS at 60 Hz."
+    },
+    {
+      "id": 37,
+      "title": "Fastmem section aliasing double-counts against 5,120 MiB",
+      "primary": "memory",
+      "tags": [
+        "fastmem"
+      ],
+      "severity": "high",
+      "fix": "Never section-alias fastmem on Xbox (double-counts against 5,120 MiB); prefer private demand-commit or clean page-table JIT."
+    },
+    {
+      "id": 38,
+      "title": "Tiny CreateCommittedResource wastes 64 KiB each — sub-allocate",
+      "primary": "d3d12",
+      "tags": [
+        "perf",
+        "alloc"
+      ],
+      "severity": "high",
+      "fix": "Never allocate thousands of tiny committed resources; sub-allocate from shared pools/rings or CreatePlacedResource."
+    },
+    {
+      "id": 39,
+      "title": "Crash-handler re-entrancy & RSP stack-bounds guard",
+      "primary": "crash",
+      "tags": [
+        "logging"
+      ],
+      "severity": "medium",
+      "fix": "Guard crash handlers with an atomic re-entrancy flag; scan the stack only when RSP is within TEB bounds."
+    },
+    {
+      "id": 40,
+      "title": "Shader precompiler threads <= 2 on Xbox",
+      "primary": "threads",
+      "tags": [
+        "shader",
+        "perf"
+      ],
+      "severity": "high",
+      "fix": "Clamp shader precompiler threads to <=2 on Xbox."
+    },
+    {
+      "id": 41,
+      "title": "IDXGIDevice3::Trim() + IXAudio2::StopEngine() on Suspending",
+      "primary": "core",
+      "tags": [
+        "plm",
+        "audio"
+      ],
+      "severity": "critical",
+      "fix": "On Suspending: GetDeferral -> Trim() + IXAudio2::StopEngine() -> flush saves -> Complete(); StartEngine() on Resuming."
+    },
+    {
+      "id": 42,
+      "title": "R11G11B10_FLOAT NaN/Inf bloom corruption — sanitize outputs",
+      "primary": "d3d12",
+      "tags": [
+        "hdr"
+      ],
+      "severity": "medium",
+      "fix": "Clamp/sanitize NaN/Inf shader outputs before R11G11B10_FLOAT HDR targets (bloom corruption)."
+    },
+    {
+      "id": 43,
+      "title": "No native ASTC — GPU transcode to BC3",
+      "primary": "d3d12",
+      "tags": [
+        "textures"
+      ],
+      "severity": "high",
+      "fix": "No native ASTC: transcode ASTC->BC3 in a GPU compute pass (CPU decode = hitches + 4x VRAM)."
+    },
+    {
+      "id": 44,
+      "title": "Never bundle >4 GB in MSIX; no 30s auto-rescan USB timers",
+      "primary": "core",
+      "tags": [
+        "msix",
+        "storage"
+      ],
+      "severity": "medium",
+      "fix": "Keep MSIX <=4 GB (osslsigncode); rescan USB only on startup or explicit action (30 s timers freeze the launcher)."
+    },
+    {
+      "id": 45,
+      "title": "LoadPackagedLibrary() for bundled DLLs (never LoadLibraryEx paths)",
+      "primary": "core",
+      "tags": [
+        "dll"
+      ],
+      "severity": "high",
+      "fix": "Load bundled DLLs only via LoadPackagedLibrary; desktop LoadLibraryEx search paths fail in AppContainer."
+    },
+    {
+      "id": 46,
+      "title": "In-app canary heap guard (no Page Heap on Dev Mode)",
+      "primary": "crash",
+      "tags": [
+        "tooling"
+      ],
+      "severity": "medium",
+      "fix": "Test builds: wrap new/delete with magic-header + 0xA5 tail canaries (no Page Heap on Dev Mode)."
+    },
+    {
+      "id": 47,
+      "title": "Live D3D12 object & UMA memory accountant (leak visibility)",
+      "primary": "d3d12",
+      "tags": [
+        "tooling",
+        "memory"
+      ],
+      "severity": "medium",
+      "fix": "Instrument D3D12 resource/heap/PSO creation for live leak & UMA visibility (allocations are invisible in VirtualQuery)."
+    },
+    {
+      "id": 48,
+      "title": "GetModuleHandle forbidden — walk PEB->Ldr module list",
+      "primary": "core",
+      "tags": [
+        "imports"
+      ],
+      "severity": "high",
+      "fix": "GetModuleHandle is forbidden: walk PEB->Ldr->InMemoryOrderModuleList, resolving via KernelBase.dll only."
+    },
+    {
+      "id": 49,
+      "title": "Zero-PC on-console GitHub updater & phone QR LAN handoff",
+      "primary": "net",
+      "tags": [
+        "updates"
+      ],
+      "severity": "medium",
+      "fix": "On-console GitHub updater: download .msix+.cer to LocalState\\update\\ and show a phone QR handoff; never auto-install silently."
+    },
+    {
+      "id": 50,
+      "title": "sRGB RTV view on UNORM backbuffers; ResizeTarget(0,0) guard",
+      "primary": "d3d11",
+      "tags": [
+        "color"
+      ],
+      "severity": "high",
+      "fix": "Create sRGB RTV views on UNORM CoreWindow backbuffers; ignore ResizeTarget(0, 0)."
+    },
+    {
+      "id": 51,
+      "title": "Mesa Dozen (vulkan_dzn) GPU patch checklist (4 arden quirks)",
+      "primary": "d3d12",
+      "tags": [
+        "vulkan",
+        "mesa"
+      ],
+      "severity": "high",
+      "fix": "Dozen patch checklist: 16-bit precision handling, aligned vertex inputs, depth-surface handling, PSO compatibility."
+    },
+    {
+      "id": 52,
+      "title": "Offline stateful D3D12 COM mock & log-signature triage",
+      "primary": "crash",
+      "tags": [
+        "tooling"
+      ],
+      "severity": "medium",
+      "fix": "Run a stateful D3D12 COM mock offline to catch recording/state bugs; match known crash signatures in log triage."
+    },
+    {
+      "id": 53,
+      "title": "Edge-triggered controller debounce on screen transitions",
+      "primary": "input",
+      "tags": [
+        "ui"
+      ],
+      "severity": "high",
+      "fix": "Rising-edge UI navigation (now && !prev), latch prev = held, 150-160 ms LB/RB cooldowns on transitions."
+    },
+    {
+      "id": 54,
+      "title": "Non-overlapping HUD zones (notifications vs telemetry)",
+      "primary": "ui",
+      "tags": [
+        "hud"
+      ],
+      "severity": "medium",
+      "fix": "Pin notifications top-left and telemetry top-right so HUD zones never overlap."
+    },
+    {
+      "id": 55,
+      "title": "Explicit HLE import / NID gating (never silently ignore)",
+      "primary": "emu",
+      "tags": [
+        "hle"
+      ],
+      "severity": "high",
+      "fix": "Never silently ignore unimplemented guest imports/NIDs; dispatch via an explicit table that logs the missing symbol and fails cleanly."
+    },
+    {
+      "id": 56,
+      "title": "DirectWrite 0x8007067D on packaged fonts — in-memory streams",
+      "primary": "fonts",
+      "tags": [
+        "directwrite"
+      ],
+      "severity": "high",
+      "fix": "Load packaged fonts via CreateFile2FromAppW into in-memory IDWriteFontFileStream buffers (0x8007067D cross-partition otherwise)."
+    },
+    {
+      "id": 57,
+      "title": "Never hold gpu_mutex across disk I/O; watchdog <= 3.5 s",
+      "primary": "threads",
+      "tags": [
+        "gpu",
+        "watchdog"
+      ],
+      "severity": "critical",
+      "fix": "Never hold gpu_mutex across disk I/O or PSO creation; Present() try_lock_for(25ms) and bail; hard watchdog <= 3.5 s."
+    },
+    {
+      "id": 58,
+      "title": "ImGui multi-frame VB/IB ring & per-cmd ImTextureID binding",
+      "primary": "ui",
+      "tags": [
+        "imgui"
+      ],
+      "severity": "high",
+      "fix": "Per-frame VB/IB slices fenced across 3 frames-in-flight; bind each ImDrawCmd's actual texture SRV (not slot 0)."
+    },
+    {
+      "id": 59,
+      "title": "AddVectoredExceptionHandler returns NULL in AppContainer",
+      "primary": "wx",
+      "tags": [
+        "veh"
+      ],
+      "severity": "high",
+      "fix": "AddVectoredExceptionHandler returning NULL is non-fatal; commit regions explicitly in <=64 MiB RW chunks instead of VEH faults."
+    },
+    {
+      "id": 60,
+      "title": "Shared stdout+stderr runtime log handle (win32=32 sharing violation)",
+      "primary": "core",
+      "tags": [
+        "logging"
+      ],
+      "severity": "high",
+      "fix": "One shared log handle (FILE_SHARE_READ|WRITE|DELETE) duplicated into stdout+stderr via _dup2 (win32=32 otherwise)."
+    },
+    {
+      "id": 61,
+      "title": "XAudio2 2.9 static link + CoInitializeEx on worker threads",
+      "primary": "audio",
+      "tags": [
+        "xaudio2"
+      ],
+      "severity": "high",
+      "fix": "Link xaudio2.lib statically; CoInitializeEx(COINIT_MULTITHREADED) on audio workers; never LoadLibrary xaudio2_9.dll."
+    },
+    {
+      "id": 62,
+      "title": "Never ExecuteCommandLists() per micro-upload (WDDM storm)",
+      "primary": "d3d12",
+      "tags": [
+        "submit-storm"
+      ],
+      "severity": "high",
+      "fix": "Coalesce micro-uploads into the open command list; never ExecuteCommandLists+Signal per 4/8-byte write (WDDM storm)."
+    },
+    {
+      "id": 63,
+      "title": "Async ring-buffered USB logging & cached Gamepad list (ASTA)",
+      "primary": "core",
+      "tags": [
+        "logging",
+        "input",
+        "threads"
+      ],
+      "severity": "high",
+      "fix": "Async ring-buffered USB logging (flush immediately on errors); cache Gamepads via GamepadAdded/Removed; pin workers off cores 0-1."
+    },
+    {
+      "id": 64,
+      "title": "64 KiB VEH demand-commit for >4 GiB guest memory + ProtectHost traps",
+      "primary": "wx",
+      "tags": [
+        "memory",
+        "demand-commit"
+      ],
+      "severity": "critical",
+      "fix": "64 KiB VEH demand-commit for >4 GiB guest pools; commit/protect before VirtualProtectFromApp on uncommitted segments; use the real guest base as lower bound."
+    },
+    {
+      "id": 65,
+      "title": "D3D11On12 overlay first-frame barrier & text-free Frame 1",
+      "primary": "d3d11",
+      "tags": [
+        "overlay"
+      ],
+      "severity": "high",
+      "fix": "D3D11On12: explicit PRESENT->RENDER_TARGET barrier, per-buffer fences, backbuffer index resync, text-free Frame 1."
+    },
+    {
+      "id": 66,
+      "title": "Emergency crash USB mirror blindspot & per-process log rotation",
+      "primary": "crash",
+      "tags": [
+        "logging"
+      ],
+      "severity": "critical",
+      "fix": "Emergency drain to BOTH LocalState and a bounded USB mirror on hang/crash; resolve helpers from KernelBase.dll; rotate logs at startup."
+    },
+    {
+      "id": 67,
+      "title": "ps3recomp SPU enablement & musttail (static recomp lane)",
+      "primary": "emu",
+      "tags": [
+        "ps3recomp"
+      ],
+      "severity": "high",
+      "fix": "Wire both PPU and SPU workloads (musttail clang-cl, DS_AVX2), SPU_INTERP_UNLIFTED fallback, bundle d3dcompiler_47.dll, target 30 FPS first."
+    },
+    {
+      "id": 68,
+      "title": "Vendored D3D12 GetCompletedValue()==UINT64_MAX trap",
+      "primary": "d3d12",
+      "tags": [
+        "fences"
+      ],
+      "severity": "critical",
+      "fix": "Audit vendored renderers too: GetCompletedValue()==UINT64_MAX is device-removed, not completion; log GetDeviceRemovedReason()."
+    },
+    {
+      "id": 69,
+      "title": "MSIX bloat from bundled AI models / unused fonts",
+      "primary": "core",
+      "tags": [
+        "msix"
+      ],
+      "severity": "medium",
+      "fix": "Audit packed MSIX contents; ship at most one quantized model; strip unused CJK fonts (283 MB -> 14 MB case)."
+    },
+    {
+      "id": 70,
+      "title": "Launcher tick must return a 3-state enum, not bool",
+      "primary": "core",
+      "tags": [
+        "launcher"
+      ],
+      "severity": "high",
+      "fix": "Launcher tick loops return a 3-state enum (Continue/LaunchRequested/Stopped), never a bool."
+    }
+  ]
+}

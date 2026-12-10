@@ -5,9 +5,11 @@ to compile, package, sign, and deploy a UWP appx. Written so it can be repeated 
 another Windows 11 machine with an existing Visual Studio Build Tools 2026
 installation, or re-verified on this one after a future update.
 
-Read [environment.md](environment.md) first for *why* each step is licensed and
-*why* each component was chosen — this guide is the *how*, deliberately kept
-separate so it stays short.
+For *why* each component was chosen see [stack-inventory.md](stack-inventory.md) —
+this guide is the *how*, deliberately kept separate so it stays short.
+For the GUI-side (Visual Studio 2022 Community) setup, also see the community
+guide [Installing VS2022: UWP Development (Xbox)](https://wiki.sternx.dev/docs/helpful-links/visual-studio-2022-uwp-setup-(xedit))
+and the curated map in [community-resources.md](community-resources.md).
 
 ```mermaid
 flowchart TD
