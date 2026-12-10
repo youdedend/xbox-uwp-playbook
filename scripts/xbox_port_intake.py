@@ -228,7 +228,9 @@ def derive(a):
     if cls == "emu":
         stack.append("Renderer: D3D12 (full guard list) or Vulkan via Mesa Dozen; XAudio2; ImGui/custom 10-foot UI")
     elif cls == "sdl":
-        stack.append("SDL3-UWP uwp-3.4.20 (SDL_WinRTRunApp); D3D11 or ANGLE; XAudio2")
+        stack.append("SDL3-UWP uwp-3.4.20 (SDL_WinRTRunApp); D3D11 or ANGLE; XAudio2 — unless the tree "
+                     "already ships a UWP/Xbox target (check its platform/ folders first): build on that "
+                     "existing CoreWindow/D3D11 shell instead of re-plumbing through SDL")
     elif cls == "engine" and a.get("engine") == "unity":
         stack.append("Unity UWP IL2CPP export (D3D11) + manifest post-processing (rescap capabilities, stable .pfx)")
     elif cls == "engine" and a.get("engine") == "godot3":
@@ -277,8 +279,10 @@ def derive(a):
 
     # --- Better-base recommendations (ADVISORY ONLY — recommend, never force) ---
     ports = a.get("ports")
-    survey = ("survey existing bases first: ports.matheusbrauna.com.br (Native Ports catalog), "
-              "PCGamingWiki, GitHub topics 'recomp'/'source-port' (references/port-base-selection.md)")
+    survey = ("check the project's own tree first (in-tree platform/ or console targets — e.g. an existing "
+              "xb1/UWP shell — are the cheapest base), then survey external bases: ports.matheusbrauna.com.br "
+              "(Native Ports catalog), PCGamingWiki, GitHub topics 'recomp'/'source-port' "
+              "(references/port-base-selection.md)")
     if ports == "recomp":
         advice.append("Stronger base likely exists: a full recompilation/render-HLE already proves the "
                       "graphics lane (its D3D11/D3D12 backend maps onto the Xbox G-guard list). Consider "

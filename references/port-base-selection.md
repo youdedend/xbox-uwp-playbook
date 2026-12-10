@@ -6,6 +6,11 @@
 > quantify the effort delta, and let the team decide. Their choice is final: record it
 > in `PORT_STATE.md` and proceed with full support — zero nagging.
 
+**Step 0 — look inside the project's own tree first.** In-tree platform ports (an
+`xb1/`, `xbox/`, `wp8/`, or similar console target under `src/platform/`) are the
+cheapest possible base: the console-shell work is already done and lives where you
+can fix it. Only after that survey external bases (below).
+
 Intake `Q2f` feeds this framework and emits **RECOMMENDATION (advisory)** lines in
 `PORT_CHECKLIST.md` / `--json` `recommendations[]`. Recommendations are never
 disqualifiers, never warnings that block, never gates.
