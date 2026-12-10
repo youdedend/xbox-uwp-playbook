@@ -26,6 +26,13 @@ loadable in AppContainer** — you cannot write your own minidumps. If crash dum
 are not enabled on the portal, a hard crash leaves *nothing*. (OutputDebugString
 is debugger-only and guarded in release builds — it is **not** a sink.)
 
+**Live diagnostics beyond your own log** (official Device Portal doc, 2025; FAQ Q125):
+the portal's **Performance** page (CPU/mem/IO/net/GPU), the **ETW logging** page (live
+providers by GUID, five trace levels, event table + CSV export — great for third-party
+subsystems you can't instrument), and **Performance tracing** (WPR `.ETL` → WPA). For
+REST scripting, CSRF blocks non-GETs — use an **`auto-` prefixed username**
+(`curl -u auto-admin:pw`) to bypass, and remember WebSockets need `Origin == Host`.
+
 ## 2. Silent-failure ban (the "non-writing errors" rule)
 
 Errors that never reach a sink are the expensive ones. Therefore:

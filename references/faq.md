@@ -390,3 +390,29 @@ Start with the **Native Ports catalog** — [ports.matheusbrauna.com.br](https:/
 
 **Q119. My build takes 10+ minutes on every attempt. Why, and how do I iterate faster?**
 Because attempt #2 threw away attempt #1's cache — clean-rebuild habit (`rm -rf build`, `/t:Rebuild`), monolithic commands re-run after a *last-stage* failure, and no timing feedback to notice the waste. Builds are **incremental by default**: fix → re-run the **same** command (`cmake --build .` / `msbuild /m /t:Build` / `ninja`) and expect **5–20%** of full time; if the failure was at pack/sign/audit, re-run **only that stage** (seconds). Keep the caches warm: `build/` tree, sccache (`/Z7` not `/Zi`), `VCPKG_DEFAULT_BINARY_CACHE`; in stateless sandboxes externalize them and record locations in `PORT_STATE.md`. Clean builds are for §5 cases only (toolchain change, PCH weirdness) — even then keep sccache/vcpkg warm. Full protocol: `references/build-iteration-protocol.md`.
+
+## 16. Full-Tree Audit Facts (official doc sources, `references/learn-uwp-xbox-full-tree-audit.md`)
+
+**Q120. My app passes memory tests under the debugger but dies deployed. Why?**
+**Memory constraints don't apply while running under the Visual Studio debugger** (official system-resources doc) — and lifecycle timing constraints are likewise disabled. Always verify memory + suspension behavior **deployed** (Ctrl+F5 deploy-without-debug). Also: on Xbox you get **2 seconds** after `MemoryManager.AppMemoryUsageLimitChanging` (1024 MB → 128 MB on backgrounding) to drop under the new limit or you're suspended/terminated — handle it, plus `AppMemoryUsageIncreased/Level` (High/OverLimit → free memory; `Window.Content = null` + `GC.Collect` for XAML).
+
+**Q121. My socket binds fine but no traffic arrives. What now?**
+Xbox blocks port range **[57344–65535]** — binding *appears to succeed* but traffic is **silently dropped** ([known-issues](https://github.com/MicrosoftDocs/windows-dev-docs/blob/main/uwp/xbox-apps/frequently-asked-questions.yml), archived). Bind **port 0** (system picks) or use [1025–49151] avoiding IANA conflicts. Also check Parental Controls (Q122) and Q113 for deploy-side networking.
+
+**Q122. VS deploy/launch fails only on this console — or first-deploy asks for a PIN. Explain.**
+**Parental Controls ON breaks VS deploy/launch** (official known-issues): deploy once with them off, then launch from the console with the PIN — the permission is sticky until sign-out. First-ever deploy needs **PIN-pairing**: Dev Home → Home tab → Quick actions → **"Show Visual Studio pin"**. Also Q101 (signed-in user, `0x87e10008`) and Q113 (MSVSMON/IP/SDK).
+
+**Q123. My file copy works in Dev Mode but throws `0x80070005` after publishing. Why?**
+Package contents are **encrypted on retail Xbox but not in Dev Mode**: `StorageFile.CopyAsync` of an encrypted package file to an unencrypted destination fails with `UnauthorizedAccessException 0x80070005` (official known-issues). Copy via your own read/write streams instead, and test this path on retail-like conditions.
+
+**Q124. Can I test my app without packaging/signing every iteration?**
+Yes — **loose file registration (LOFS)**, officially supported on Xbox: Device Portal Apps Manager → "Register from Network Share" (or `WinAppDeployCmd registerfiles -remotedeploydir <share> -ip <IP>`, or local `Add-AppxPackage -Register`). Static assets hot-swap (relaunch to see); code changes still compile; mapped drives unsupported (use UNC); final validation still uses a signed package. Pair with Ctrl+F5 (deploy-without-debug) — see `references/build-iteration-protocol.md` and `learn-uwp-xbox-full-tree-audit.md` §3.
+
+**Q125. How do I script Device Portal and see live diagnostics?**
+REST: CSRF blocks scripted non-GETs — use an **`auto-` prefixed username** (`curl -u auto-admin:pw`) to bypass, or cookie→`X-CSRF-Token`; WebSockets need `Origin == Host`; Xbox = HTTPS **11443**. Live diagnostics: **File explorer** (LocalState logs), **Performance** page, **ETW logging page** (live providers + CSV export), **Performance tracing** (WPR `.ETL`). Close the app before uninstalling or reinstall breaks (official Device Portal doc, 2025).
+
+**Q126. Can my game capture video/screenshots (Game DVR style)?**
+Yes, two official paths (`learn-uwp-xbox-full-tree-audit.md` §3): system GameDVR (`AppCapture.SetAllowedAsync` to opt out, `CapturingChanged` events) and app-initiated `Windows.Media.AppRecording.AppRecordingManager` — including **historical/retroactive capture** — writing files you control. Requires the **Windows Desktop Extensions for the UWP** reference + `AppRecordingContract 1.0` check, and `appCaptureSettings` is a rescap. `Windows.Graphics.Capture` stays unsupported (Q100).
+
+**Q127. Background audio + long-running background work — what are the rules?**
+Add `backgroundMediaPlayback` (**`uap3:Capability`**) for single-process bg audio (non-`MediaPlayer` engines must integrate SMTC manually); stay under the 128 MB bg limit (Q120's 2-second rule applies). `ExtendedExecutionSession`: only one at a time (second → `0x8007139F`), revocable anytime, `ExtendedExecutionForegroundSession` is not Store-usable, and **Xbox enters Connected Standby after 1 hour** by default. Games in background get suspended/terminated — only "concurrent" apps (bg-music class) keep the 128 MB lane.
