@@ -189,7 +189,7 @@ def derive(a):
 
     # --- Lanes ---
     if renderer in ("d3d12", "vulkan", "webgpu"):
-        lanes.append("graphics: NATIVE D3D12 guard list (SraKmd_arden G1-G15 + landmines)")
+        lanes.append("graphics: NATIVE D3D12 guard list (SraKmd_arden G-guard set + landmines)")
         if renderer == "vulkan":
             warn.append("Vulkan = Mesa Dozen (vulkan_dzn) — apply the Dozen patch checklist (landmine #51).")
     elif renderer in ("d3d11", "engine", "opengl", "webgpu"):

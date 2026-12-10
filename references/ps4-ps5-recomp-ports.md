@@ -30,7 +30,12 @@ Source: `XBOX_CHANGES.md`, `docs/d3d12-backend.md`.
 - **D3D12 hardware video decode (FFmpeg D3D12):** Offloads 1080p H.264 to console hardware decoder and saves **~150 MiB** RAM.
 - **Texture mip dropping:** Drop finest mip levels of large read-only textures (never GPU-written render targets) to save massive GPU RAM with minimal visual loss.
 
-### C. Hardware-Verified Series X|S D3D12 Driver Limits (`SraKmd_arden`, Guards G1–G15)
+### C. Hardware-Verified Series X|S D3D12 Driver Limits (`SraKmd_arden`, G-guard set (13 verified limits))
+
+> **Numbering provenance:** the upstream `SraKmd_arden` research list numbered 15
+> guards (G1–G15). The transcription kept numbers on four entries (**G1, G4, G8,
+> G15**); the remaining rows below are limits from that same list whose numbers did
+> not survive. Apply the table **as a set** — and never invent missing G-numbers.
 | Limit / Hardware Bug | Verified Workaround |
 |---|---|
 | **No `ID3D12PipelineLibrary` (`CreatePipelineLibrary` removes device)** | Never use `CreatePipelineLibrary` or `GetCachedBlob()` on Xbox; cache translated DXIL on disk and rebuild PSOs across background workers. |

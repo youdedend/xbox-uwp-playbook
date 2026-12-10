@@ -53,3 +53,12 @@ After pattern correction all pass. Recorded so the harness isn't misread as drif
 - Version pins verified to exist today; they will rot — re-verify before big upgrades.
 - Agent *compliance* (does a live agent follow the gates/router?) can only be
   proven by a fresh-conversation session with a real port.
+
+## Round 2 — structural test (fresh-agent simulation, `scripts/corpus_integrity_check.py`)
+
+Path/ID integrity across 53 files: 0 dangling paths, 0 dangling FAQ/landmine/G IDs,
+0 orphans, counts consistent. Scenario walk (START/RESUME/black-screen/error-code/
+Electron-disq) lands correctly. **One real defect found & fixed:** the corpus routed
+black-screen cases to "G1–G15" but the guard table only numbered 4 of its 13 rows
+(upstream numbering lost in transcription) — all 11 range claims now say "G-guard
+set", with an explicit provenance note so no agent invents missing G-numbers.

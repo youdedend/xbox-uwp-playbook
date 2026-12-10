@@ -1,6 +1,6 @@
 # Xbox UWP Porting FAQ — Answer-First Knowledge Index
 
-~90 questions the skill can answer immediately, grouped by topic. Each answer is self-contained with a pointer for depth. Citation convention: **landmine #N** = `docs/XBOX_LANDMINES.md`, **G1–G15** = `references/ps4-ps5-recomp-ports.md` guards, file names = `references/` or `scripts/`. When an answer says **verify on hardware**, the corpus has no evidence and you should propose a spike instead of guessing.
+~90 questions the skill can answer immediately, grouped by topic. Each answer is self-contained with a pointer for depth. Citation convention: **landmine #N** = `docs/XBOX_LANDMINES.md`, **G-guard set** = `references/ps4-ps5-recomp-ports.md` §C guards (four keep upstream numbers G1/G4/G8/G15; the rest of the table is the same set, unnumbered in transcription), file names = `references/` or `scripts/`. When an answer says **verify on hardware**, the corpus has no evidence and you should propose a spike instead of guessing.
 
 ---
 
@@ -123,7 +123,7 @@ Yes, via Mesa Dozen (`vulkan_dzn.dll` on D3D12). Apply the Dozen patch checklist
 Yes: GLES 2/3 via **ANGLE** (D3D11 backend) or desktop-GL via **mesa-uwp** (WGL, `--uwp`, delayload `user32/gdi32/shell32/version`) — `references/uwp-graphics-and-middleware.md`.
 
 **Q37. What are the D3D12 hard limits on Xbox (`SraKmd_arden`)?**
-FL 11.0 / SM 6.4. **No** Agility SDK, DXR, Enhanced Barriers, logic ops, `GetCachedBlob()`, `CreatePipelineLibrary`, 16-bit shader ops, 64-bit atomics, barycentrics, mesh shaders, SM 6.6 dynamic heap indexing. Plus: no 96-bit RGB32 textures, no constant-alpha blend factors, swapchain ≤ 3840×2160, compute LDS ≤ 32 KiB (SKILL §2, G1–G15).
+FL 11.0 / SM 6.4. **No** Agility SDK, DXR, Enhanced Barriers, logic ops, `GetCachedBlob()`, `CreatePipelineLibrary`, 16-bit shader ops, 64-bit atomics, barycentrics, mesh shaders, SM 6.6 dynamic heap indexing. Plus: no 96-bit RGB32 textures, no constant-alpha blend factors, swapchain ≤ 3840×2160, compute LDS ≤ 32 KiB (SKILL §2, G-guard set).
 
 **Q38. Why did the device get removed (`0x887A0005`/`0x887A0007`/`0x887A0006`)?**
 Checklist: `ALLOW_TEARING` toggled (#16) · `GetCachedBlob`/`CreatePipelineLibrary` called (#4) · swapchain > 3840×2160 (#4) · `CreateReservedResource` on buffers (#4) · GPU hang (#22/#23) · tiny committed-resource storms (#38) · micro-upload `ExecuteCommandLists` storms (#62). Check `GetDeviceRemovedReason()`; after removal, flush logs and `TerminateProcess` — never run D3D12 destructors (landmine #23).

@@ -41,7 +41,7 @@ disqualifiers, never warnings that block, never gates.
 
 | Candidate base | What it pre-proves | Remaining Xbox work |
 |---|---|---|
-| **Full recompilation / render-HLE (D3D11/D3D12 backend)** | Graphics lane (backend exists → maps onto G1–G15 guard list), often input/audio abstraction | G-guard adoption, UWP shell, memory clamp, gates |
+| **Full recompilation / render-HLE (D3D11/D3D12 backend)** | Graphics lane (backend exists → maps onto G-guard list), often input/audio abstraction | G-guard adoption, UWP shell, memory clamp, gates |
 | **Source port / engine reimplementation (SDL-class)** | Portability, build system, hot paths on modern compilers | SDL3-UWP lane, manifest, audio redirect, gates |
 | **Weak-hardware homebrew (Switch/Vita/3DS/Wii)** | Memory discipline, no-JIT/W^X habits, small-footprint tuning | Renderer port (GL→ANGLE/Dozen), input remap |
 | **Official PC port** | PC-proven codebase, threading, driver behavior | UWP API-partition fixes (`...FromApp`), AppContainer hardening |

@@ -62,7 +62,7 @@ Dev Mode sideload only, or Store ambitions? Target consoles: Series S floor? PAL
 | Answer | Unlocks / waives |
 |---|---|
 | Q3 = NO JIT | Waives Gate B #2–3 and landmines #3, #59, #64 |
-| Q5 = D3D11 / engine-managed / none | Waives the entire D3D12 guard list (G1–G15 + landmines #2, #4, #22–27, #38, #40, #42–43, #47, #51, #57–58, #62, #68); adds D3D11 guard set (#16, #35, #50, #65) |
+| Q5 = D3D11 / engine-managed / none | Waives the entire D3D12 guard list (G-guard set + landmines #2, #4, #22–27, #38, #40, #42–43, #47, #51, #57–58, #62, #68); adds D3D11 guard set (#16, #35, #50, #65) |
 | Q5 = Vulkan | Adds Dozen patch checklist (landmine #51) |
 | Q6 ≠ XAudio2 | Adds audio redirect work (landmines #17, #61) |
 | Q7 = WebView2 | Adds landmine #36 (native gamepad→JS bridge) |
