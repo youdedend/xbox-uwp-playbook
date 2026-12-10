@@ -20,6 +20,25 @@ Identify your mode BEFORE writing code. This skill is built to be the single mos
 
 **Mode 3 — ANSWER Xbox UWP / porting questions.** Start with `references/faq.md` (~114 indexed Q&As with citations), then follow its pointers into the deep references and landmine catalog. Always cite (landmine #N or `file`). If the corpus doesn't cover something, say so explicitly and propose a verification spike — never fabricate `SraKmd_arden`/AppContainer behavior.
 
+**Mode 3b — STUCK MID-PORT? Problem-first router.** Match what is in front of you, in order:
+
+1. **An error code or exact error string** (`0x87e10008`, `MSVSMON.EXE`, `E_FAIL`, `0x80073CF9`…) → `grep` it through `references/faq.md` first (error-shaped Q titles: Q101, Q113), then `rules.json` `title`/`fix` fields, then `references/ci-uwp-failure-playbook.md` for build/CI errors.
+2. **A crash or boot log** → `python3 scripts/xbox_log_triage.py <log>` (HRESULT + landmine-signature decoder), map hits to `docs/XBOX_LANDMINES.md`.
+3. **A symptom, no log** → this table:
+
+| Symptom | First stop | Deep dive |
+|---|---|---|
+| Crashes at/just after startup | Gate A below (line-1 boot log, heap-allocate state, Frame 1 first) | FAQ Q109 (TDF `Windows.Xbox` crash); `references/devmode-limitations.md` "Release-build subsystem trap" |
+| Silent / crackling / stalled audio | FAQ Q45/Q47; rules #17 (WASAPI deadlock) & #61 (XAudio2 static link + `CoInitializeEx` on workers) | `references/port-class-matrix.md` audio lane |
+| Killed for memory / OOM | §2 memory split (App 1 GB vs Game 5,120 MiB) + swap lane | FAQ Q98–Q99; `references/xbox-memory-swap-and-io.md` |
+| Black screen / frozen first frame | Gate A (present Frame 1 ≤ ~250 ms watchdog) | G1–G15 (`references/ps4-ps5-recomp-ports.md`); `references/uwp-graphics-and-middleware.md` |
+| Files missing / `Access denied` / empty USB | §3 (never `StorageFolder`; `...FromApp` + ACL probe) | `references/filesystem.md`; rules #19/#70 |
+| Device removed / TDR on pipeline work | §8 #1 (`GetCachedBlob`/`CreatePipelineLibrary` bans) | G1–G15 (`references/ps4-ps5-recomp-ports.md`) |
+| Deploy / signing / CI red | Q101/Q113 + §5 | `references/ci-uwp-failure-playbook.md`; `references/deploy.md` |
+| Gamepad focus / input dead | §9 + `references/xbox-input-haptics-plm.md` | FAQ Q112 (USB mouse whitelist); WebView2 `gamepadInputEmulation` (Q110) |
+
+4. **Nothing matches** → say "unknown" explicitly, propose a small verification spike (spike template per lane), and write the verified result back into the corpus (FAQ entry or landmine) in the same commit.
+
 ---
 
 ## 0. MANDATORY Zero-Crash v1 & First-Launch Pre-Flight Gate
