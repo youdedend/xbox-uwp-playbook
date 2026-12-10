@@ -13,7 +13,7 @@ Everything the playbook knows about networking, consolidated. Sources: `referenc
 | LAN peer-to-peer / LAN multiplayer | `privateNetworkClientServer` (+ `internetClient` if peers can be off-LAN) | Direct sockets work in AppContainer |
 | Loopback (`127.0.0.1` / `localhost`) | **Blocked by default** — see §2 | Only needed by dev tooling (e.g. debugger bridges) |
 
-All of these are plain `<Capability>` elements (no `rescap` needed). The intake (`scripts/xbox_port_intake.py`) flags the networking lane automatically (`port-intake.md` Q11).
+All of these are plain `<Capability>` elements (no `rescap` needed). The intake (`scripts/xbox_port_intake.py`) flags the networking lane automatically (`port-intake.md` Q11). Authoritative capability list: Microsoft's [app capability declarations](https://github.com/MicrosoftDocs/windows-dev-docs/blob/main/uwp/packaging/app-capability-declarations.md) (`references/community-resources.md` §1).
 
 ## 2. Loopback Is Blocked in AppContainer
 

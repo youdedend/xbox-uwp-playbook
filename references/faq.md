@@ -19,7 +19,7 @@ Individual developer registration with Partner Center has historically been a on
 No — Dev Mode and Retail Mode are exclusive. Switching is free and non-destructive (`Leave Dev Mode` / `Switch and restart`). Factory reset also removes Dev Mode registration.
 
 **Q5. What is the difference between App Mode and Game Mode?**
-Memory and resources. Apps get ~1 GiB; games get **5,120 MiB** (`<rescap:Capability Name="expandedResources" />`) plus more CPU/GPU. Enable `Settings → Dev Home → "Treat UWP apps as games by default"` once, or reinstalls silently revert to the 1 GiB cap (landmine #33).
+Memory and resources. Apps get ~1 GiB; games get **5,120 MiB** (`<rescap:Capability Name="expandedResources" />`) plus more CPU/GPU. Enable `Settings → Dev Home → "Treat UWP apps as games by default"` once, or reinstalls silently revert to the 1 GiB cap (landmine #33). Official numbers: Microsoft's [system resources for UWP apps and games on Xbox One](https://learn.microsoft.com/en-us/previous-versions/windows/uwp/launch-resume/system-resources-for-uwp-apps-and-games).
 
 **Q6. Series S vs Series X — what actually differs for my port?**
 Same OS, same APIs, same 5,120 MiB ceiling. S has less GPU power and is the support floor — design presets for it (`templates/xbox_hardware_tier.h`, `GetGamingDeviceModelInformation()`, `references/aaa-console-craft.md`). Several landmines (#18, #30) were measured on Series S.
@@ -40,7 +40,7 @@ Xbox OS with the UWP/WinRT stack; target `MinVersion="10.0.17763.0"` (required b
 No — `scripts/xbox_deploy.py` deploys over Device Portal REST (`:11443`) from any OS, and `scripts/gen_dev_cert.sh` generates certs on Linux/macOS/Termux. VS Build Tools are only needed to *build* (`references/install-guide.md`).
 
 **Q12. Can my app launch or communicate with other apps on the console?**
-AppService/URI-launch interop between sideloaded packages is **verify on hardware**; the proven app-to-app/user channels are LAN sockets and shared USB files (`references/xbox-networking.md`).
+AppService/URI-launch interop between sideloaded packages is **verify on hardware**; the proven app-to-app/user channels are LAN sockets and shared USB files (`references/xbox-networking.md`). For registering a URI scheme (`myapp:`) handler, see Microsoft's [handle URI activation](https://github.com/MicrosoftDocs/windows-dev-docs/blob/main/hub/apps/develop/launch/handle-uri-activation.md) doc.
 
 ## 2. Memory
 
@@ -319,3 +319,6 @@ The 4-Question Console Engineer Protocol (`references/aaa-console-craft.md`): Co
 
 **Q96. The FAQ doesn't cover my question. What now?**
 Say so explicitly — never fabricate `SraKmd_arden`/AppContainer behavior. Search the deep references (`references/*.md`, `docs/XBOX_LANDMINES.md`), and if still unknown, propose a small verification spike (there is a spike template for every lane) and record the result back into the corpus.
+
+**Q97. Where are the canonical external resources (official docs, samples, community guides)?**
+`references/community-resources.md` — the curated map: Microsoft's `windows-dev-docs` Xbox tree, the system-resources/Capability/URI-activation docs, walbourn's DirectX-and-UWP blog, `Xbox-ATG-Samples`, `DirectXTK12` DeviceResources, the wiki.sternx.dev setup guides, the SirMangler Xenia Canary UWP build recipe, and community-recommended fundamentals tracks. Cross-referenced to the playbook section each one strengthens.

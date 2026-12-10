@@ -117,7 +117,7 @@ Walk this top-down and stop at the first YES:
 
 ### 5.8 CLI Tools & Utilities
 - **Verdict:** viable, but "console" must be reimagined.
-- **Rules:** UWP has no console — `stdout`/`stderr` are absent; bootstrap them against `NUL` then `_dup2` one shared log handle (landmine #60). Expose output via the Wi-Fi log server (`templates/xbox_wifi_log_server.h`) or a minimal 10-foot text UI. Accept arguments via protocol activation (`uap:Protocol`) or an AppService.
+- **Rules:** UWP has no console — `stdout`/`stderr` are absent; bootstrap them against `NUL` then `_dup2` one shared log handle (landmine #60). Expose output via the Wi-Fi log server (`templates/xbox_wifi_log_server.h`) or a minimal 10-foot text UI. Accept arguments via protocol activation ([handle URI activation](https://github.com/MicrosoftDocs/windows-dev-docs/blob/main/hub/apps/develop/launch/handle-uri-activation.md), `uap:Protocol`) or an AppService.
 - **Class gotchas:** device discovery of the tool's log page needs the phone workflow (`references/phone-to-xbox-workflow.md`); keep the tool's MSIX tiny (landmine #69); auto-updater pattern is optional (landmine #49).
 
 ---
