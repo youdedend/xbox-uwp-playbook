@@ -72,6 +72,14 @@ QUESTIONS = [
         ("webview2", "WebView2 (UWP package)"),
         ("electron", "Electron / Node"),
     ]},
+    {"id": "ports", "text": "Q2f. Does this project already have ports/versions on other platforms?", "options": [
+        ("none", "No other ports — original source only"),
+        ("official", "Official ports on other platforms (console/mobile/PC)"),
+        ("sourceport", "Community source ports / engine reimplementations (OpenLara-class)"),
+        ("recomp", "Full recompilation / render-HLE port (D3D12 or similar)"),
+        ("homebrew", "Homebrew console ports (Switch/Vita/3DS/Wii…)"),
+        ("unknown", "Don't know yet — survey first"),
+    ]},
     {"id": "jit", "text": "Q3. Any dynamic code generation? (JIT / dynarec / self-modifying code / LuaJIT / mmap+EXEC)", "options": [
         ("no", "No — AOT or pure interpretation"),
         ("yes", "Yes — JIT/dynarec/self-modifying"),
@@ -149,7 +157,7 @@ QUESTIONS = [
 # --------------------------------------------------------------------------
 def derive(a):
     """Return (lanes, stack, waivers, group_keys, disqualifiers, warnings)."""
-    lanes, stack, waivers, disq, warn = [], [], [], [], []
+    lanes, stack, waivers, disq, warn, advice = [], [], [], [], [], []
 
     cls = a.get("cls", "other")
     renderer = a.get("renderer", "none")
@@ -267,7 +275,32 @@ def derive(a):
     if cls == "web":
         group_keys.append("WebView2 shell extras")
 
-    return lanes, stack, waivers, group_keys, disq, warn
+    # --- Better-base recommendations (ADVISORY ONLY — recommend, never force) ---
+    ports = a.get("ports")
+    survey = ("survey existing bases first: ports.matheusbrauna.com.br (Native Ports catalog), "
+              "PCGamingWiki, GitHub topics 'recomp'/'source-port' (references/port-base-selection.md)")
+    if ports == "recomp":
+        advice.append("Stronger base likely exists: a full recompilation/render-HLE already proves the "
+                      "graphics lane (its D3D11/D3D12 backend maps onto the Xbox G-guard list). Consider "
+                      "basing the Xbox port on it instead of the original source — " + survey + ".")
+    elif ports == "sourceport":
+        advice.append("A community source port/reimplementation exists — often the cleanest base "
+                      "(portability + build system already proven, usually SDL-based). Evaluate it before "
+                      "committing to the original source — " + survey + ".")
+    elif ports == "homebrew":
+        advice.append("Homebrew console ports (Switch/Vita/3DS-class) already prove memory discipline and "
+                      "no-JIT habits that map onto AppContainer. Worth surveying as an alternate base — "
+                      + survey + ".")
+    elif ports == "official":
+        advice.append("Official ports on other platforms exist — compare which base carries the most "
+                      "transferable work (engine version, renderer API) before committing — " + survey + ".")
+    elif ports == "unknown":
+        advice.append("Run the port-base survey before committing to a base — an existing port can "
+                      "pre-solve whole lanes — " + survey + ".")
+    for i, x in enumerate(advice):
+        advice[i] = x + " (Advisory only — the choice is yours and is recorded in PORT_STATE; never forced.)"
+
+    return lanes, stack, waivers, group_keys, disq, warn, advice
 
 
 def rules_for_groups(group_keys):
@@ -290,7 +323,7 @@ def rules_for_groups(group_keys):
 
 def build_report(answers):
     """Machine-readable intake result (consumed by agents/CI via --json)."""
-    lanes, stack, waivers, group_keys, disq, warn = derive(answers)
+    lanes, stack, waivers, group_keys, disq, warn, advice = derive(answers)
     waived_items = []
     if answers.get("jit") == "no":
         waived_items.append("B2")
@@ -310,6 +343,7 @@ def build_report(answers):
         "stack": stack,
         "disqualifiers": disq,
         "warnings": warn,
+        "recommendations": advice,
         "gates": gates,
         "rules": [{"label": label, "rules": picked}
                   for label, picked in rules_for_groups(group_keys)],
@@ -317,7 +351,7 @@ def build_report(answers):
 
 
 def build_checklist(a):
-    lanes, stack, waivers, group_keys, disq, warn = derive(a)
+    lanes, stack, waivers, group_keys, disq, warn, advice = derive(a)
     p = a.get("project", "Untitled UWP Port")
     out = []
     w = out.append
@@ -339,6 +373,12 @@ def build_checklist(a):
     for s in stack:
         w(f"- {s}")
     w("")
+    if advice:
+        w("## 2b. Better-Base Recommendations (ADVISORY — recommend, never force)")
+        w("")
+        for r in advice:
+            w(f"- RECOMMENDATION (advisory): {r}")
+        w("")
     sec = 3
     if disq:
         w(f"## {sec}. DISQUALIFIERS (resolve or stop)")
@@ -438,11 +478,13 @@ def main():
             Path(args.json_out).write_text(payload, encoding="utf-8")
             print(f"Wrote {args.json_out}")
 
-    lanes, stack, waivers, group_keys, disq, warn = derive(answers)
+    lanes, stack, waivers, group_keys, disq, warn, advice = derive(answers)
     out = sys.stderr if args.json_out == "-" else sys.stdout  # keep stdout pure JSON
     print(f"\nWrote {args.output}", file=out)
     for l in lanes:
         print(f"  lane: {l}", file=out)
+    for r in advice:
+        print(f"  RECOMMENDATION (advisory): {r}", file=out)
     for d in disq:
         print(f"  DISQUALIFIED: {d}", file=out)
     for x in warn:

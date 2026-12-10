@@ -43,6 +43,8 @@ These are class-independent and are the *minimum* for any Xbox UWP package:
 
 Walk this top-down and stop at the first YES:
 
+**Before choosing a lane — does a better BASE exist?** If the game/software already has ports or versions elsewhere (a D3D12 recompilation, a source port, a homebrew port), one of them may pre-prove the hardest lanes. Run the advisory port-base survey (intake Q2f, `references/port-base-selection.md`, `ports.matheusbrauna.com.br`) — **recommend the better base with an effort delta; never force it.**
+
 1. **Does the stack already produce D3D11?** (Unity UWP, GameMaker UWP, MonoGame/Win2D, Qt 5.15 winrt via ANGLE-D3D11, SDL3-UWP default) → **stay on D3D11 FL 11.0** with a `CoreWindow` DXGI swapchain. Apply the **D3D11 guard set** (below), NOT the D3D12 guard list. This dodges most `SraKmd_arden` landmines by construction.
 2. **OpenGL / OpenGL ES source?** → **ANGLE** (`XboxEmulationHub/angle`, GLES 2/3 → D3D11) or **mesa-uwp** WGL (`--uwp`, delayload `user32/gdi32/shell32/version`). Prefer ANGLE when the app only needs GLES2/3; mesa-uwp for desktop-GL coverage.
 3. **Vulkan source?** → **Mesa Dozen** (`vulkan_dzn.dll` on D3D12). Apply the Dozen patch checklist (landmine #51: 16-bit precision handling, aligned vertex inputs, depth-surface handling, PSO compatibility) and the `dzn_descriptor_set.c` `used_set_count` patch (`WWHD-UWP`).
