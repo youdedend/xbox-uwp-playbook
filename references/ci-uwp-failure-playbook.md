@@ -88,6 +88,7 @@ Distilled from **50+ real failed `windows-latest` GitHub Actions UWP runs** acro
     - **Critical MSVC/clang-cl trap:** Pass **`/Z7`** (embedded debug info), NEVER `/Zi`, or `sccache` silently misses every single translation unit!
     - Keep Whole-Program LTO (`/GL` / `-flto` / ThinLTO) **OFF** on `arena/*` / dev test branches (enable LTO only on tagged final releases) — saves 3–8 minutes per link.
     - Gate non-Xbox desktop jobs (e.g., `win64-d3d12`) to `main`/tags or path filters so Xbox UWP iteration pushes don't waste runner time rebuilding desktop binaries.
+    - **Local/dev loops get the same discipline** (it is where most 10-minutes-twice waste lives): never clean after a failure, re-run incrementally, retry only the failed stage — `references/build-iteration-protocol.md`.
 24. **Where `vcruntime140_app.dll` / `msvcp140_app.dll` Actually Live on `windows-latest` (`DemonSoulsXbox` `47753885005` / `47754062330`):**
     - On newer `windows-latest` runners (VS 18 / 2025), `VC\Redist\MSVC` has **no** `*_app.dll` files and the SDK often lacks `Microsoft.VCLibs.x64.14.00.appx`.
     - Fall back to copying `vcruntime140_app.dll`, `vcruntime140_1_app.dll`, and `msvcp140_app.dll` directly from the installed Store VCLibs package: `C:\Program Files\WindowsApps\Microsoft.VCLibs.140.00_*_x64__8wekyb3d8bbwe\`.

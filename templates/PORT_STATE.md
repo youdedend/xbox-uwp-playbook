@@ -20,6 +20,7 @@
 - **Signing:** <!-- where the ONE stable .pfx lives (repo path / CI secret) -->
 - **Big storage:** <!-- LocalState | USB E:\ | D:\DevelopmentFiles | Wi-Fi upload -->
 - **Port base decision:** <!-- original source | community port / recomp / homebrew URL — base survey done (Y/N), why this base; recommendations are advisory only (references/port-base-selection.md) -->
+- **Build timings + caches:** <!-- full first build: __ · typical incremental: __ · link-only: __ · caches live at (build tree / SCCACHE_DIR / VCPKG_DEFAULT_BINARY_CACHE): __ — see references/build-iteration-protocol.md -->
 
 ## 3. Gate Status (tick when implemented AND verified — not when "coded")
 
