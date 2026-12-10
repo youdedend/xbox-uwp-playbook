@@ -16,102 +16,23 @@ Usage:
 import argparse
 import json
 import sys
+from pathlib import Path
 
 # --------------------------------------------------------------------------
-# Landmine short titles (docs/XBOX_LANDMINES.md, rules 1-70)
+# rules.json is the machine-readable source of truth for Gates + landmines.
+# This script loads it; do NOT re-embed rule text here.
 # --------------------------------------------------------------------------
-SHORT_TITLES = {
-    1: "C++/WinRT CoreApplication::Run stack fastfail (winrt::make<T>())",
-    2: "D3D12MA v3 pAdapter & SetResource(nullptr) bugs",
-    3: "Post-seal strict W^X write fault (RW -> write -> FLUSH -> RX)",
-    4: "Xbox D3D12 driver (SraKmd_arden) traps (G1-G15)",
-    5: "No disk I/O under mutexes; no cross-thread GPU/copy deadlocks",
-    6: "AppContainer CreateDirectories ancestor-walk trap (leaf-first)",
-    7: "1 MiB UWP main-thread stack & zero-log silent boot death",
-    8: "clang-cl + Store CMake traps; VCRUNTIME140_APP audit",
-    9: "In-place MSIX upgrades: stable .pfx + auto-version (never wipe LocalState)",
-    10: "Branch hygiene (never branch from stale main)",
-    11: "Pre-clamped memory maps: equal-ceiling no-shrink guard",
-    12: "Compile-time D3D12 factory wiring #error guard",
-    13: "Xbox threading & audio timing (core pinning, sleep-early-yield)",
-    14: "Precompile ordering & ubershader caps",
-    15: "ATRAC9 16-byte padding & storage hygiene (emulator-specific)",
-    16: "NEVER ALLOW_TEARING on CoreWindow swapchains (device reset)",
-    17: "SDL3 WASAPI deadlocks forever — use native XAudio2 2.9",
-    18: "Uncapped guest threads lock the whole console (reserve 2 cores)",
-    19: "FolderPicker unreliable — built-in 10-foot USB folder browser",
-    20: "Device Portal 0-byte/locked log downloads (FILE_SHARE_* + flush)",
-    21: "boost::icl::interval_set::size() is byte cardinality (14 TB bad_alloc)",
-    22: "DRED empty on arden + overhead — keep OFF, own submit ring",
-    23: "Destroying D3D12 objects after DEVICE_REMOVED crashes in umd12ddi",
-    24: "CreateCommittedResource hitches — Placed Resource pools (35x faster)",
-    25: "Lazy RTV/DSV & special SRV creation (-96% view hitch)",
-    26: "Sampler MaxLOD, unaligned vertex input, PSO tracking after Reset()",
-    27: "Mesa spirv_to_dxil NULL-deref & ralloc OOM NULL-deref",
-    28: "B button closes the app unless BackRequested is handled",
-    29: "GetFinalPathNameByHandle() empty; no junction checks above LocalState",
-    30: "Background shader warm-up workers starve gameplay (cap 1 x IDLE)",
-    31: "LocalState (Q:) limited space — big caches on USB (E:)",
-    32: "5 GB memory-pressure survival pattern (evict/split/retry/compact)",
-    33: "App/Game Mode resets on reinstall — enable Dev Home game toggle",
-    34: "Zero-VCLibs static CRT option & CoreTextEditContext OSK",
-    35: "CoreWindow lies 1920x1080; disable 200% layout scaling",
-    36: "WebView2 never receives Gamepad API input — native 60 Hz bridge",
-    37: "Fastmem section aliasing double-counts against 5,120 MiB",
-    38: "Tiny CreateCommittedResource wastes 64 KiB each — sub-allocate",
-    39: "Crash-handler re-entrancy & RSP stack-bounds guard",
-    40: "Shader precompiler threads <= 2 on Xbox",
-    41: "IDXGIDevice3::Trim() + IXAudio2::StopEngine() on Suspending",
-    42: "R11G11B10_FLOAT NaN/Inf bloom corruption — sanitize outputs",
-    43: "No native ASTC — GPU transcode to BC3",
-    44: "Never bundle >4 GB in MSIX; no 30s auto-rescan USB timers",
-    45: "LoadPackagedLibrary() for bundled DLLs (never LoadLibraryEx paths)",
-    46: "In-app canary heap guard (no Page Heap on Dev Mode)",
-    47: "Live D3D12 object & UMA memory accountant (leak visibility)",
-    48: "GetModuleHandle forbidden — walk PEB->Ldr module list",
-    49: "Zero-PC on-console GitHub updater & phone QR LAN handoff",
-    50: "sRGB RTV view on UNORM backbuffers; ResizeTarget(0,0) guard",
-    51: "Mesa Dozen (vulkan_dzn) GPU patch checklist (4 arden quirks)",
-    52: "Offline stateful D3D12 COM mock & log-signature triage",
-    53: "Edge-triggered controller debounce on screen transitions",
-    54: "Non-overlapping HUD zones (notifications vs telemetry)",
-    55: "Explicit HLE import / NID gating (never silently ignore)",
-    56: "DirectWrite 0x8007067D on packaged fonts — in-memory streams",
-    57: "Never hold gpu_mutex across disk I/O; watchdog <= 3.5 s",
-    58: "ImGui multi-frame VB/IB ring & per-cmd ImTextureID binding",
-    59: "AddVectoredExceptionHandler returns NULL in AppContainer",
-    60: "Shared stdout+stderr runtime log handle (win32=32 sharing violation)",
-    61: "XAudio2 2.9 static link + CoInitializeEx on worker threads",
-    62: "Never ExecuteCommandLists() per micro-upload (WDDM storm)",
-    63: "Async ring-buffered USB logging & cached Gamepad list (ASTA)",
-    64: "64 KiB VEH demand-commit for >4 GiB guest memory + ProtectHost traps",
-    65: "D3D11On12 overlay first-frame barrier & text-free Frame 1",
-    66: "Emergency crash USB mirror blindspot & per-process log rotation",
-    67: "ps3recomp SPU enablement & musttail (static recomp lane)",
-    68: "Vendored D3D12 GetCompletedValue()==UINT64_MAX trap",
-    69: "MSIX bloat from bundled AI models / unused fonts",
-    70: "Launcher tick must return a 3-state enum, not bool",
-}
+RULES_PATH = Path(__file__).resolve().parent.parent / "rules.json"
+try:
+    RULES_DOC = json.load(open(RULES_PATH, encoding="utf-8"))
+except FileNotFoundError:
+    sys.exit(f"error: {RULES_PATH} not found — rules.json is the rule source this script loads")
+except json.JSONDecodeError as exc:
+    sys.exit(f"error: rules.json is not valid JSON: {exc}")
 
-# --------------------------------------------------------------------------
-# Rule groups -> (label, applicability, [rule numbers])
-# --------------------------------------------------------------------------
-GROUPS = [
-    ("Universal core (ALWAYS)", [1, 6, 7, 8, 9, 10, 20, 28, 29, 33, 34, 41, 44, 45, 60, 63, 66, 69]),
-    ("W^X / JIT / guest-code execution", [3, 59, 64]),
-    ("Large-memory (>1 GiB / guest RAM) lane", [11, 18, 30, 31, 32, 37, 64]),
-    ("Native D3D12 (SraKmd_arden) guard list", [2, 4, 12, 14, 22, 23, 24, 25, 26, 27, 38, 40, 42, 43, 47, 51, 57, 58, 62, 68]),
-    ("D3D11 / DXGI simple-lane guard set", [16, 35, 50, 65]),
-    ("Audio (non-XAudio2 sources -> redirect)", [17, 61, 13]),
-    ("Threads & synchronization", [5, 13, 18, 30, 57, 63]),
-    ("Input & 10-foot UI", [19, 35, 50, 53, 54, 58]),
-    ("Filesystem & storage", [6, 20, 29, 31, 44, 46, 60, 66]),
-    ("Networking / phone workflow", [49]),
-    ("Fonts & text input", [34, 56]),
-    ("Emulator / recomp extras", [15, 21, 37, 52, 55, 67]),
-    ("WebView2 shell extras", [36]),
-    ("Crash diagnostics (opt-in for test builds)", [39, 46, 47, 52]),
-]
+SHORT_TITLES = {r["id"]: r["title"] for r in RULES_DOC["landmines"]}
+RULE_SEVERITY = {r["id"]: r["severity"] for r in RULES_DOC["landmines"]}
+GROUPS = [(g["label"], list(g["rules"])) for g in RULES_DOC["groups"]]
 
 # --------------------------------------------------------------------------
 # Questions
@@ -349,6 +270,52 @@ def derive(a):
     return lanes, stack, waivers, group_keys, disq, warn
 
 
+def rules_for_groups(group_keys):
+    """Deduped [(label, [rule dicts])] for the selected group labels."""
+    out, seen = [], set()
+    for gk in group_keys:
+        for label, nums in GROUPS:
+            if label != gk:
+                continue
+            picked = []
+            for n in nums:
+                if n in seen:
+                    continue
+                seen.add(n)
+                picked.append({"id": n, "title": SHORT_TITLES.get(n, ""),
+                               "severity": RULE_SEVERITY.get(n, "")})
+            out.append((label, picked))
+    return out
+
+
+def build_report(answers):
+    """Machine-readable intake result (consumed by agents/CI via --json)."""
+    lanes, stack, waivers, group_keys, disq, warn = derive(answers)
+    waived_items = []
+    if answers.get("jit") == "no":
+        waived_items.append("B2")
+    if answers.get("memory") == "small":
+        waived_items.append("B3")
+    gates = []
+    for g in RULES_DOC["gates"]:
+        gates.append({
+            "id": g["id"], "name": g["name"], "applicability": g["applicability"],
+            "waived_items": [i for i in waived_items if i.startswith(g["id"])],
+        })
+    return {
+        "tool": "xbox_port_intake.py",
+        "rules_source": RULES_PATH.name,
+        "answers": answers,
+        "diagnosis": {"lanes": lanes, "waivers": waivers},
+        "stack": stack,
+        "disqualifiers": disq,
+        "warnings": warn,
+        "gates": gates,
+        "rules": [{"label": label, "rules": picked}
+                  for label, picked in rules_for_groups(group_keys)],
+    }
+
+
 def build_checklist(a):
     lanes, stack, waivers, group_keys, disq, warn = derive(a)
     p = a.get("project", "Untitled UWP Port")
@@ -396,19 +363,12 @@ def build_checklist(a):
     sec += 1
     w(f"## {sec}. Applicable landmines (checkbox subset of the 70)")
     w("")
-    seen = set()
-    for gk in group_keys:
-        for label, nums in GROUPS:
-            if label != gk:
-                continue
-            w(f"### {label}")
-            w("")
-            for n in nums:
-                if n in seen:
-                    continue
-                seen.add(n)
-                w(f"- [ ] #{n} — {SHORT_TITLES.get(n, '')}")
-            w("")
+    for label, picked in rules_for_groups(group_keys):
+        w(f"### {label}")
+        w("")
+        for r in picked:
+            w(f"- [ ] #{r['id']} — {r['title']} [{r['severity']}]")
+        w("")
     sec += 1
     w(f"## {sec}. Spike plan")
     w("")
@@ -450,6 +410,8 @@ def main():
     ap = argparse.ArgumentParser(description="Xbox UWP port intake -> tailored PORT_CHECKLIST.md")
     ap.add_argument("--answers", help="JSON file with intake answers (non-interactive)")
     ap.add_argument("--output", default="PORT_CHECKLIST.md", help="output markdown path")
+    ap.add_argument("--json", dest="json_out", metavar="PATH",
+                    help="also write a machine-readable JSON report (use '-' for stdout)")
     ap.add_argument("--strict", action="store_true", help="exit 2 when a disqualifier is hit")
     args = ap.parse_args()
 
@@ -468,14 +430,23 @@ def main():
     with open(args.output, "w", encoding="utf-8") as f:
         f.write(text)
 
+    if args.json_out:
+        payload = json.dumps(build_report(answers), indent=2, ensure_ascii=False) + "\n"
+        if args.json_out == "-":
+            sys.stdout.write(payload)
+        else:
+            Path(args.json_out).write_text(payload, encoding="utf-8")
+            print(f"Wrote {args.json_out}")
+
     lanes, stack, waivers, group_keys, disq, warn = derive(answers)
-    print(f"\nWrote {args.output}")
+    out = sys.stderr if args.json_out == "-" else sys.stdout  # keep stdout pure JSON
+    print(f"\nWrote {args.output}", file=out)
     for l in lanes:
-        print(f"  lane: {l}")
+        print(f"  lane: {l}", file=out)
     for d in disq:
-        print(f"  DISQUALIFIED: {d}")
+        print(f"  DISQUALIFIED: {d}", file=out)
     for x in warn:
-        print(f"  warn: {x}")
+        print(f"  warn: {x}", file=out)
 
     if disq and args.strict:
         sys.exit(2)

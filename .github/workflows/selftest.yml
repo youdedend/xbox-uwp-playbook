@@ -54,6 +54,44 @@ jobs:
           test "$code" -eq 2
           grep -q "DISQUALIFIED" /tmp/ue5.md
 
+      - name: rules.json integrity + --json outputs
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import json
+          d = json.load(open('rules.json'))
+          ids = [r['id'] for r in d['landmines']]
+          assert ids == list(range(1, 71)), ids
+          assert len(d['gates']) == 3
+          for r in d['landmines']:
+              assert r['severity'] in ('critical', 'high', 'medium'), r
+              assert r['title'] and r['fix'] and r['primary'], r
+          print('rules.json OK:', len(ids), 'landmines')
+          EOF
+          cat > /tmp/rj.json <<'EOF'
+          {"project":"SelfTest Emu","cls":"emu","jit":"no","build":"cmake","renderer":"d3d12","audio":"wasapi","ui":"imgui","textinput":"no","mouse":"no","memory":"medium","assets":"external","network":"lanserver","store":"devmode"}
+          EOF
+          python3 scripts/xbox_port_intake.py --answers /tmp/rj.json --output /tmp/rj.md --json /tmp/rj.report.json >/dev/null
+          python3 - <<'EOF'
+          import json
+          r = json.load(open('/tmp/rj.report.json'))
+          assert r['disqualifiers'] == []
+          assert any(g['id'] == 'B' and g['waived_items'] == ['B2'] for g in r['gates']), r['gates']
+          assert any('Native D3D12' in grp['label'] for grp in r['rules'])
+          assert all('severity' in rule for grp in r['rules'] for rule in grp['rules'])
+          print('intake --json OK')
+          EOF
+          # --json - must keep stdout pure JSON (human summary goes to stderr)
+          python3 scripts/xbox_port_intake.py --answers /tmp/rj.json --output /dev/null --json - > /tmp/rj.stdout.json 2>/dev/null
+          python3 -c "import json; json.load(open('/tmp/rj.stdout.json')); print('stdout-pure JSON OK')"
+          python3 scripts/xbox_preflight_audit.py templates --scorecard --json /tmp/audit.json >/dev/null
+          python3 - <<'EOF'
+          import json
+          r = json.load(open('/tmp/audit.json'))
+          assert r['passed'] is True and r['scorecard']['total'] == 19, r
+          print('auditor --json OK')
+          EOF
+
       - name: Unity manifest post-processor (gate, idempotency)
         run: |
           set -euo pipefail

@@ -199,7 +199,7 @@ Fetch on demand via `get_skill_resources`:
 - `references/xbox-input-haptics-plm.md` *(NEW — Radial deadzones, Impulse Triggers, UI micro-SFX, Controller disconnect & UWP PLM 5s deferral)*
 - `references/xbox-hdr-vrr-framepacing.md` *(NEW — DXGI 1.3 Waitable Swapchains, VRR ALLOW_TEARING, flat 30/60/120 Hz pacing, HDR10 PQ & FSR ratios)*
 - `references/phone-to-xbox-workflow.md` *(NEW — Zero-PC Phone-to-Xbox QR/Wi-Fi log server, browser upload & phone SSH)*
-- `scripts/xbox_preflight_audit.py` *(Zero-dependency Python guardrail auditor + `--scorecard` 0–100% Readiness Scorecard)*
+- `scripts/xbox_preflight_audit.py` *(Zero-dependency Python guardrail auditor + `--scorecard` 0–100% Readiness Scorecard + `--json` machine-readable report)*
 - `scripts/xbox_log_triage.py` *(NEW — Automated Xbox boot/crash log HRESULT & landmine decoder)*
 - `scripts/xbox_deploy.py` *(NEW — Cross-platform Device Portal `:11443` deployer & LocalState log puller)*
 - `scripts/gen_dev_cert.sh` *(NEW — Zero-PC OpenSSL `.pfx`/`.cer` generator with `PBE-SHA1-3DES` + Code Signing EKU for Windows `signtool.exe`)*
@@ -208,11 +208,13 @@ Fetch on demand via `get_skill_resources`:
 - `references/faq.md` *(NEW — ~96 indexed Q&As with citations: Dev Mode basics, memory, filesystem, W^X, graphics, audio, input, networking, PLM, CI/signing, deploy/debug, engines, performance, process — the Mode 3 answer-first index)*
 - `references/port-state-and-resume.md` *(NEW — Mode 2 resume protocol: state discovery, claim verification, log-first triage, ledger discipline for continuing an existing port)*
 - `templates/PORT_STATE.md` *(NEW — living per-port ledger: stack decisions, gate status with evidence, landmine mitigations, open problems with exact log lines, hardware test log, next steps)*
-- `scripts/xbox_port_intake.py` *(NEW — zero-dependency automated intake → tailored `PORT_CHECKLIST.md` with class diagnosis, stack recommendation, waivers, landmine checkbox subset; `--strict` exits 2 on disqualifiers)*
+- `scripts/xbox_port_intake.py` *(NEW — zero-dependency automated intake → tailored `PORT_CHECKLIST.md` + `--json` report with class diagnosis, stack recommendation, waivers, landmine checkbox subset (loaded from `rules.json`); `--strict` exits 2 on disqualifiers)*
 - `scripts/postprocess_unity_manifest.py` *(NEW — Unity UWP export manifest post-processor: `rescap` capabilities, MinVersion, `0.1.{build}.0` versioning, schema order; `--check` CI gate)*
 - `scripts/sync_gates.py` *(NEW — keeps Gate A/B/C text in sync: `SKILL.md` §0 canonical → `docs/XBOX_LANDMINES.md` mirror; `--check` in CI)*
 - `references/xbox-networking.md` *(NEW — UWP networking capability matrix, loopback `CheckNetIsolation` exemption, LAN server/phone-workflow patterns, LAN multiplayer)*
 - `.github/workflows/selftest.yml` *(NEW — repo self-test CI: intake/manifest/gate-sync/auditor smoke tests)*
+- `AGENTS.md` *(NEW — 10-line agent router: START/RESUME/ANSWER mode selection + mandatory routing)*
+- `rules.json` *(NEW — machine-readable source of truth: Gates A/B/C items + 70 landmines with id/title/primary/tags/severity/fix; loaded by `xbox_port_intake.py`, filterable by any agent)*
 - `references/xbox-console-ui-design.md` *(Game-adaptive 10-foot Xbox TV UI system from Impeccable + UI-UX-Pro-Max)*
 - `references/ci-uwp-failure-playbook.md` *(36 GitHub Actions UWP first-try-green fixes from 50+ real failed runs + KytyPS5/gow3_xbox/XBSX2/dusklight-uwp/xbsx2-windows-dependencies)*
 - `references/ps4-ps5-recomp-ports.md` *(NEW — KytyPS5, gow3_xbox, uncharted_xbox, WWHD-UWP, XStation-UWP)*
